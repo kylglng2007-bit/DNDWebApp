@@ -1,0 +1,17 @@
+[
+  {
+    "Id": "mainA1_gate",
+    "Title": "The Watchtower Gate",
+    "NarrativeText": "Iron gates groan open before a stone watchtower overlooking the sunken road. Two guards check manifest scrolls while a messenger waits beside a winded horse.",
+    "Choices": [
+      {
+        "Text": "Show your guild seal and enter the courtyard",
+        "NextNodeId": "mainA2_courtyard"
+      },
+      {
+        "Text": "Speak with the messenger near the horse",
+        "NextNodeId": "mainA3_messenger"
+      }
+    ]
+  }
+]

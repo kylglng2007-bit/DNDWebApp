@@ -1,0 +1,17 @@
+﻿@model List<DNDWebApp.Models.StoryNode>;
+
+@{
+    ViewData["Title"] = "All Scenes";
+}
+
+@foreach (var node in Model)
+{
+    <li>
+        <a asp-controller="Story"
+           asp-action="Index"
+           asp-route-nodeId="@node.Id">
+           <strong>[@node.Id]</strong>
+            - @node.Title
+        </a>
+    </li>
+}

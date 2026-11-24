@@ -1,0 +1,13 @@
+﻿@model DNDWebApp.Models.StoryNode
+
+<h1>@Model.Title</h1>
+<p>@Model.NarrativeText</p>
+
+@foreach (var choice in Model.Choices)
+{
+    <div>
+        <a asp-controller="Story" asp-action="Index" asp-route-nodeId="@choice.NextNodeId">
+            @choice.Text
+        </a>
+    </div>
+}

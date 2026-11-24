@@ -1,0 +1,17 @@
+[
+  {
+    "Id": "mainA2_courtyard",
+    "Title": "The Cobblestone Courtyard",
+    "NarrativeText": "Torchlight flickers along a row of blacksmith stalls and barracks doors. A quartermaster sorts crates of iron bolts near the central well.",
+    "Choices": [
+      {
+        "Text": "Ask the quartermaster about recent patrols",
+        "NextNodeId": "mainA3_patrols"
+      },
+      {
+        "Text": "Return to the watchtower gate",
+        "NextNodeId": "mainA1_gate"
+      }
+    ]
+  }
+]

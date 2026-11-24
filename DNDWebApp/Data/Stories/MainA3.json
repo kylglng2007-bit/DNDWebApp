@@ -1,0 +1,28 @@
+[
+  {
+    "Id": "mainA3_messenger",
+    "Title": "The Courier's Warning",
+    "NarrativeText": "The rider lowers their voice as a wagon rattles past. 'The bridge north of the ridge was burned before dawn—nobody crosses dry-shod today.'",
+    "Choices": [
+      {
+        "Text": "Head into the courtyard to gather supplies",
+        "NextNodeId": "mainA2_courtyard"
+      },
+      {
+        "Text": "Check the patrol reports in the yard",
+        "NextNodeId": "mainA3_patrols"
+      }
+    ]
+  },
+  {
+    "Id": "mainA3_patrols",
+    "Title": "The Chalkboard of Routes",
+    "NarrativeText": "A slate board tracks every scout team sent out over the last three days. Two names on the eastern trail are marked with red chalk.",
+    "Choices": [
+      {
+        "Text": "Go back to the watchtower gate",
+        "NextNodeId": "mainA1_gate"
+      }
+    ]
+  }
+]
