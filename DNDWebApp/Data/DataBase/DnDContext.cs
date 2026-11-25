@@ -1,0 +1,19 @@
+﻿using DNDWebApp.Models.CombatModels;
+using Microsoft.EntityFrameworkCore;
+
+namespace DNDWebApp.Data.DataBase
+{
+    
+    public class DnDContext : DbContext
+    {
+
+        public DnDContext(DbContextOptions<DnDContext> options) : base(options)
+        {
+        }
+
+        public DbSet<Enemies> Enemy { get; set; }
+        public DbSet<Armors> Armor { get; set; }
+        public DbSet<Weapons> Weapon { get; set; }
+
+    }
+}

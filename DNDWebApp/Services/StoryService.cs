@@ -1,4 +1,4 @@
-﻿using DNDWebApp.Models;
+﻿using DNDWebApp.Models.StoryModels;
 using Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption.ConfigurationModel;
 using Microsoft.AspNetCore.Http.Json;
 using System.Text.Json;

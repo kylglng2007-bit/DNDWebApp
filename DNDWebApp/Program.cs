@@ -1,4 +1,9 @@
 using DNDWebApp.Services;
+using DNDWebApp.Models;
+using DNDWebApp.Data;
+using DNDWebApp.Data.DataBase;
+using Microsoft.EntityFrameworkCore;
+
 
 namespace DNDWebApp
 {
@@ -11,6 +16,8 @@ namespace DNDWebApp
             // Add services to the container.
             builder.Services.AddControllersWithViews();
             builder.Services.AddScoped<StoryService>();
+            builder.Services.AddDbContext<DnDContext>(options =>
+            options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
             var app = builder.Build();
 

@@ -1,4 +1,4 @@
-﻿namespace DNDWebApp.Models
+﻿namespace DNDWebApp.Models.StoryModels
 {
     public class StoryChoice
     {
