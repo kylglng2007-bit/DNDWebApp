@@ -17,6 +17,7 @@ namespace DNDWebApp.Models.CombatModels
 
         public double BaseAtkDmg { get; set; }
         public double BaseAtkSpd { get; set; } // FIXED PER WEAPON
+        public double AddCritRate { get; set; } // ADDITIONAL CRIT TO THE BASE
 
         // MULTIPLIES AtkDmg
 

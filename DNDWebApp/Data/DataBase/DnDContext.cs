@@ -1,4 +1,5 @@
 ﻿using DNDWebApp.Models.CombatModels;
+using DNDWebApp.Models.BaseModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace DNDWebApp.Data.DataBase
@@ -14,6 +15,9 @@ namespace DNDWebApp.Data.DataBase
         public DbSet<Enemies> Enemy { get; set; }
         public DbSet<Armors> Armor { get; set; }
         public DbSet<Weapons> Weapon { get; set; }
+        public DbSet<Players> Player { get; set; }
+
+
 
     }
 }

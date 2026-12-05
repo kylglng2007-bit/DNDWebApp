@@ -21,6 +21,65 @@ namespace DNDWebApp.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("DNDWebApp.Models.BaseModels.Players", b =>
+                {
+                    b.Property<int>("UserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserId"));
+
+                    b.Property<double>("AttackPower")
+                        .HasColumnType("float");
+
+                    b.Property<double>("AttackSpeed")
+                        .HasColumnType("float");
+
+                    b.Property<double>("CombatHp")
+                        .HasColumnType("float");
+
+                    b.Property<double>("CombatPower")
+                        .HasColumnType("float");
+
+                    b.Property<int>("Con")
+                        .HasColumnType("int");
+
+                    b.Property<double>("CritRate")
+                        .HasColumnType("float");
+
+                    b.Property<int>("CurrentHp")
+                        .HasColumnType("int");
+
+                    b.Property<double>("Defense")
+                        .HasColumnType("float");
+
+                    b.Property<int>("Dex")
+                        .HasColumnType("int");
+
+                    b.Property<double>("EvasionRate")
+                        .HasColumnType("float");
+
+                    b.Property<int>("Gold")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Int")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxHp")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Str")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("Player");
+                });
+
             modelBuilder.Entity("DNDWebApp.Models.CombatModels.Armors", b =>
                 {
                     b.Property<string>("Id")
@@ -36,6 +95,9 @@ namespace DNDWebApp.Migrations
                         .HasColumnType("float");
 
                     b.Property<double>("DexMult")
+                        .HasColumnType("float");
+
+                    b.Property<double>("EvasionRate")
                         .HasColumnType("float");
 
                     b.Property<double>("IntMult")
@@ -68,13 +130,19 @@ namespace DNDWebApp.Migrations
                     b.Property<double>("AttackSpeed")
                         .HasColumnType("float");
 
-                    b.Property<double>("CombatHealth")
+                    b.Property<double>("CombatHp")
                         .HasColumnType("float");
 
                     b.Property<double>("CombatPower")
                         .HasColumnType("float");
 
+                    b.Property<double>("CritRate")
+                        .HasColumnType("float");
+
                     b.Property<double>("Defense")
+                        .HasColumnType("float");
+
+                    b.Property<double>("EvasionRate")
                         .HasColumnType("float");
 
                     b.Property<string>("Name")
@@ -94,6 +162,9 @@ namespace DNDWebApp.Migrations
                 {
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<double>("AddCritRate")
+                        .HasColumnType("float");
 
                     b.Property<double>("BaseAtkDmg")
                         .HasColumnType("float");

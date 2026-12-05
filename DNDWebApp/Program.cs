@@ -1,9 +1,11 @@
 using DNDWebApp.Data;
 using DNDWebApp.Data.DataBase;
+using DNDWebApp.Data.Seeders;
 using DNDWebApp.Models;
 using DNDWebApp.Models.CombatModels;
 using DNDWebApp.Services;
 using Microsoft.EntityFrameworkCore;
+
 
 
 namespace DNDWebApp
@@ -21,6 +23,14 @@ namespace DNDWebApp
             options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
             var app = builder.Build();
+
+            using (var scope = app.Services.CreateScope())
+            {
+                var context = scope.ServiceProvider.GetRequiredService<DnDContext>();
+                EnemySeeder.Seed(context);
+                WeaponSeeder.Seed(context);
+                ArmorSeeder.Seed(context);
+            }
 
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())
