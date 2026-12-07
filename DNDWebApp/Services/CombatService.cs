@@ -117,7 +117,7 @@ namespace DNDWebApp.Services
 
             bool isCrit = attacker.CritRate > 0 && _rng.NextDouble() < attacker.CritRate;
             double rawDamage = isCrit ? attacker.AttackPower * 1.50 : attacker.AttackPower;
-            double damage = Math.Round(attacker.AttackPower, 2);
+            double damage = Math.Round(rawDamage, 2);
 
             TakeDamage(defender, damage);
             RecordEvent(result, ref eventOrder, currentTime, CombatEventType.Damage, attacker, defender, damage);

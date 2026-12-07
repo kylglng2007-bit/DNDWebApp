@@ -71,7 +71,7 @@ namespace DNDWebApp
                 var combatService = scope.ServiceProvider.GetRequiredService<CombatService>();
 
                 var dbPlayer = combatService.GetPlayerByUserId(10001);
-                var dbEnemy = combatService.GetEnemyById("shadow-stalker-1");
+                var dbEnemy = combatService.GetEnemyById("orc-1");
                 System.Diagnostics.Debug.WriteLine($"dbPlayer: {dbPlayer?.Name ?? "NULL"} | dbEnemy: {dbEnemy?.Name ?? "NULL"}");
 
                 if (dbPlayer != null && dbEnemy != null)
