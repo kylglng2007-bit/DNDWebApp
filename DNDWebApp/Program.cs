@@ -19,6 +19,7 @@ namespace DNDWebApp
             // Add services to the container.
             builder.Services.AddControllersWithViews();
             builder.Services.AddScoped<StoryService>();
+            builder.Services.AddScoped<CombatService>();
             builder.Services.AddDbContext<DnDContext>(options =>
             options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -30,6 +31,7 @@ namespace DNDWebApp
                 EnemySeeder.Seed(context);
                 WeaponSeeder.Seed(context);
                 ArmorSeeder.Seed(context);
+                PlayerSeeder.Seed(context);
             }
 
             // Configure the HTTP request pipeline.
@@ -58,43 +60,44 @@ namespace DNDWebApp
             int enemyWins = 0;
             CombatResult? sampleFight = null;
 
-            for (int i = 0; i < totalFights; i++)
+            using (var scope = app.Services.CreateScope())
             {
-                var player = new Combatant(
-                    name: "Player",
-                    isPlayer: true,
-                    maxCombatHp: 100,
-                    attackPower: 18,
-                    evasionRate: 0.20,
-                    attackSpeed: 0.8,
-                    critRate: 0.25
-                );
+                var context = scope.ServiceProvider.GetRequiredService<DnDContext>();
+                EnemySeeder.Seed(context);
+                WeaponSeeder.Seed(context);
+                ArmorSeeder.Seed(context);
+                PlayerSeeder.Seed(context);
 
-                var enemy = new Combatant(
-                    name: "Goblin",
-                    isPlayer: false,
-                    maxCombatHp: 100,
-                    attackPower: 18,
-                    evasionRate: 0.20,
-                    attackSpeed: 0.8,
-                    critRate: 0.25
-                );
+                var combatService = scope.ServiceProvider.GetRequiredService<CombatService>();
 
-                var combatService = new CombatService();
-                var result = combatService.SimulateCombat(player, enemy);
+                var dbPlayer = combatService.GetPlayerByUserId(10001);
+                var dbEnemy = combatService.GetEnemyById("shadow-stalker-1");
+                System.Diagnostics.Debug.WriteLine($"dbPlayer: {dbPlayer?.Name ?? "NULL"} | dbEnemy: {dbEnemy?.Name ?? "NULL"}");
 
-                if (i == 0)
+                if (dbPlayer != null && dbEnemy != null)
                 {
-                    sampleFight = result;
-                }
+                    for (int i = 0; i < totalFights; i++)
+                    {
+                        // Fresh Combatant instances per fight so HP/timers don't carry over between fights
+                        var player = combatService.ToCombatant(dbPlayer);
+                        var enemy = combatService.ToCombatant(dbEnemy);
 
-                if (player.IsAlive && !enemy.IsAlive)
-                {
-                    playerWins++;
-                }
-                else if (enemy.IsAlive && !player.IsAlive)
-                {
-                    enemyWins++;
+                        var result = combatService.SimulateCombat(player, enemy);
+
+                        if (i == 0)
+                        {
+                            sampleFight = result;
+                        }
+
+                        if (result.PlayerWon)
+                        {
+                            playerWins++;
+                        }
+                        else if (!result.PlayerWon)
+                        {
+                            enemyWins++;
+                        }
+                    }
                 }
             }
 
@@ -103,7 +106,7 @@ namespace DNDWebApp
 
             System.Diagnostics.Debug.WriteLine(
                 $"100-Fight Simulation -> Player Wins: {playerWins} ({playerWinPct:F1}%) | " +
-                $"Goblin Wins: {enemyWins} ({enemyWinPct:F1}%)"
+                $"Enemy Wins: {enemyWins} ({enemyWinPct:F1}%)"
             );
 
             if (sampleFight != null)

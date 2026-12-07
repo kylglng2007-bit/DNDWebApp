@@ -1,10 +1,66 @@
-﻿using DNDWebApp.Models.CombatModels;
+﻿using DNDWebApp.Data.DataBase;
+using DNDWebApp.Models.BaseModels;
+using DNDWebApp.Models.CombatModels;
+
+
 
 namespace DNDWebApp.Services
 {
     public class CombatService
     {
+        private readonly DnDContext? _context;
         private readonly Random _rng = new();
+
+        public CombatService()
+        {
+        }
+
+        public CombatService(DnDContext context)
+        {
+            _context = context;
+        }
+        public Players? GetPlayerByUserId(int userId)
+        {
+            if (_context == null)
+                throw new InvalidOperationException("DnDContext was not provided to CombatService.");
+
+            return _context.Player.FirstOrDefault(p => p.UserId == userId);
+        }
+
+        public Enemies? GetEnemyById(string enemyId)
+        {
+            if (_context == null)
+                throw new InvalidOperationException("DnDContext was not provided to CombatService.");
+
+            return _context.Enemy.FirstOrDefault(e => e.Id == enemyId);
+        }
+
+        public Combatant ToCombatant(Players player)
+        {
+            return new Combatant(
+                name: player.Name,
+                isPlayer: true,
+                maxCombatHp: player.CombatHp > 0 ? player.CombatHp : player.MaxHp,
+                attackPower: player.AttackPower,
+                evasionRate: player.EvasionRate,
+                attackSpeed: player.AttackSpeed,
+                critRate: player.CritRate
+            );
+        }
+
+        public Combatant ToCombatant(Enemies enemy)
+        {
+            return new Combatant(
+                name: enemy.Name,
+                isPlayer: false,
+                maxCombatHp: enemy.CombatHp,
+                attackPower: enemy.AttackPower,
+                evasionRate: enemy.EvasionRate,
+                attackSpeed: enemy.AttackSpeed,
+                critRate: enemy.CritRate
+            );
+        }
+
         public void TakeDamage (Combatant target, double damage) // RECEIVE DMG
         {
             if (damage <= 0) return;

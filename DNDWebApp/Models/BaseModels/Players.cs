@@ -1,5 +1,6 @@
 ﻿using DNDWebApp.Models.CombatModels;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace DNDWebApp.Models.BaseModels
 {
@@ -8,12 +9,13 @@ namespace DNDWebApp.Models.BaseModels
         // ACCOUNT
         [Key]
         [Required]
+        [DatabaseGenerated(DatabaseGeneratedOption.None)]
         public int UserId { get; set; }
 
         // STORY STATS
+        public string Name { get; set; } = "Adventurer";
         public int MaxHp { get; set; } = 5;
         public int CurrentHp { get; set; } = 5;
-        public string Name { get; set; } = "Adventurer";
         public int Gold { get; set; } = 0;
 
         // PLAYER STAT POINTS

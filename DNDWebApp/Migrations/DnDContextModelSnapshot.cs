@@ -24,10 +24,7 @@ namespace DNDWebApp.Migrations
             modelBuilder.Entity("DNDWebApp.Models.BaseModels.Players", b =>
                 {
                     b.Property<int>("UserId")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserId"));
 
                     b.Property<double>("AttackPower")
                         .HasColumnType("float");
