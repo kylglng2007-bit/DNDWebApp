@@ -1,12 +1,13 @@
 ﻿using DNDWebApp.Data.DataBase;
 using DNDWebApp.Models.BaseModels;
 using DNDWebApp.Models.CombatModels;
+using System.Numerics;
 
 
 
 namespace DNDWebApp.Services
 {
-    public class CombatService
+    public class CombatService // JOB IS TO SIMULATE COMBAT
     {
         private readonly DnDContext? _context;
         private readonly Random _rng = new();
@@ -38,18 +39,25 @@ namespace DNDWebApp.Services
         public Combatant ToCombatant(Players player)
         {
             return new Combatant(
+
                 name: player.Name,
                 isPlayer: true,
                 maxCombatHp: player.CombatHp > 0 ? player.CombatHp : player.MaxHp,
                 attackPower: player.AttackPower,
                 evasionRate: player.EvasionRate,
                 attackSpeed: player.AttackSpeed,
-                critRate: player.CritRate
+                critRate: player.CritRate,
+                defense: player.Defense,
+                str: player.Str,
+                dex: player.Dex,
+                intel: player.Int,
+                con: player.Con
             );
         }
 
         public Combatant ToCombatant(Enemies enemy)
         {
+
             return new Combatant(
                 name: enemy.Name,
                 isPlayer: false,
@@ -57,7 +65,12 @@ namespace DNDWebApp.Services
                 attackPower: enemy.AttackPower,
                 evasionRate: enemy.EvasionRate,
                 attackSpeed: enemy.AttackSpeed,
-                critRate: enemy.CritRate
+                critRate: enemy.CritRate,
+                defense: enemy.Defense,
+                str: 0,
+                dex: 0,
+                intel: 0,
+                con: 0
             );
         }
 
@@ -117,7 +130,8 @@ namespace DNDWebApp.Services
 
             bool isCrit = attacker.CritRate > 0 && _rng.NextDouble() < attacker.CritRate;
             double rawDamage = isCrit ? attacker.AttackPower * 1.50 : attacker.AttackPower;
-            double damage = Math.Round(rawDamage, 2);
+            double mitigatedDamage = rawDamage * (100.0 / (100.0 + defender.Defense));
+            double damage = Math.Round(mitigatedDamage, 2);
 
             TakeDamage(defender, damage);
             RecordEvent(result, ref eventOrder, currentTime, CombatEventType.Damage, attacker, defender, damage);
@@ -126,7 +140,6 @@ namespace DNDWebApp.Services
             {
                 RecordEvent(result, ref eventOrder, currentTime, CombatEventType.Defeat, attacker, defender);
             }
-
 
         }
 

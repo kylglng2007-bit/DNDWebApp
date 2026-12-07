@@ -33,6 +33,11 @@ namespace DNDWebApp.Models.BaseModels
         public double EvasionRate { get; set; }
         public double CritRate { get; set; }
 
+        // EQUIPMENT
+        public string? EquippedWeaponId { get; set; }
+        public string? EquippedArmorId { get; set; }
+
+
 
     }
 }

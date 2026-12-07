@@ -19,7 +19,7 @@ namespace DNDWebApp.Data.Seeders
                     BaseHpAdd = 15,
                     BaseDef = 2,
                     EvasionRate = 0.05,
-                    IntMult = 1.1
+
                 },
                 new Armors
                 {
@@ -29,7 +29,7 @@ namespace DNDWebApp.Data.Seeders
                     BaseHpAdd = 25,
                     BaseDef = 5,
                     EvasionRate = 0.10,
-                    DexMult = 1.1
+
                 },
                 new Armors
                 {
@@ -39,8 +39,7 @@ namespace DNDWebApp.Data.Seeders
                     BaseHpAdd = 60,
                     BaseDef = 14,
                     EvasionRate = 0.0,
-                    StrMult = 1.1,
-                    ConMult = 1.15
+
                 }
             };
 

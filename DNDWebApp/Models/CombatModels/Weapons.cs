@@ -19,11 +19,11 @@ namespace DNDWebApp.Models.CombatModels
         public double BaseAtkSpd { get; set; } // FIXED PER WEAPON
         public double AddCritRate { get; set; } // ADDITIONAL CRIT TO THE BASE
 
-        // MULTIPLIES AtkDmg
-
-        public double StrMult { get; set; } = 1;
-        public double DexMult { get; set; } = 1;
-        public double IntMult { get; set; } = 1;
-        public double ConMult { get; set; } = 1;
+        // SCALING
+        public bool IsDualScaled { get; set; }
+        public bool IsStrMult { get; set; }
+        public bool IsDexMult { get; set; }
+        public bool IsIntMult { get; set; }
+        public bool IsConMult { get; set; }
     }
 }

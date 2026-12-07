@@ -19,7 +19,7 @@ namespace DNDWebApp.Data.Seeders
                     BaseAtkDmg = 10,
                     BaseAtkSpd = 1.0,
                     AddCritRate = 0.05,
-                    StrMult = 1.2
+
                 },
                 new Weapons
                 {
@@ -29,7 +29,7 @@ namespace DNDWebApp.Data.Seeders
                     BaseAtkDmg = 7,
                     BaseAtkSpd = 1.5,
                     AddCritRate = 0.15,
-                    DexMult = 1.25
+
                 }
             };
 

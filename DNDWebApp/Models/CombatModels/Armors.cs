@@ -16,11 +16,15 @@ namespace DNDWebApp.Models.CombatModels
         // ARMOR STATS
         public double BaseHpAdd { get; set; }
         public double BaseDef { get; set; } // Reduce dmg taken
-        public double EvasionRate { get; set; } 
+        public double EvasionRate { get; set; }
 
-        public double StrMult { get; set; } = 1;
-        public double DexMult { get; set; } = 1;
-        public double IntMult { get; set; } = 1;
-        public double ConMult { get; set; } = 1;
+        // SCALING
+        public bool IsDualScaled { get; set; }
+        public bool IsStrMult { get; set; }
+        public bool IsDexMult { get; set; }
+        public bool IsIntMult { get; set; }
+        public bool IsConMult { get; set; }
+
+
     }
 }
