@@ -16,7 +16,7 @@ namespace DNDWebApp.Services
 
         // ARMOR FORMULAS
 
-        private void CalculateArmorHp(Armors? armor, Combatant player)
+        public void CalculateArmorHp(Armors? armor, Combatant player)
         {
             if (armor == null)
             {
@@ -49,7 +49,7 @@ namespace DNDWebApp.Services
 
         // WEAPON FORMULAS
 
-        private void CalculateWeaponDmg(Weapons? weapon, Combatant player)
+        public void CalculateWeaponDmg(Weapons? weapon, Combatant player)
         {
             if (weapon == null)
             {

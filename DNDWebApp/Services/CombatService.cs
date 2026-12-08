@@ -10,15 +10,17 @@ namespace DNDWebApp.Services
     public class CombatService // JOB IS TO SIMULATE COMBAT
     {
         private readonly DnDContext? _context;
+        private readonly StatScalingService _statScalingService;
         private readonly Random _rng = new();
 
         public CombatService()
         {
         }
 
-        public CombatService(DnDContext context)
+        public CombatService(DnDContext context, StatScalingService statScalingService)
         {
             _context = context;
+            _statScalingService = statScalingService;
         }
         public Players? GetPlayerByUserId(int userId)
         {
@@ -38,7 +40,14 @@ namespace DNDWebApp.Services
 
         public Combatant ToCombatant(Players player)
         {
-            return new Combatant(
+
+            Armors? armor = player.EquippedArmorId != null
+                ? _context.Armor.FirstOrDefault(armor => armor.Id == player.EquippedArmorId) : null;
+
+            Weapons? weapon = player.EquippedWeaponId != null
+                ? _context.Weapon.FirstOrDefault(weapon => weapon.Id == player.EquippedWeaponId) : null;
+
+            var combatant = new Combatant(
 
                 name: player.Name,
                 isPlayer: true,
@@ -52,7 +61,13 @@ namespace DNDWebApp.Services
                 dex: player.Dex,
                 intel: player.Int,
                 con: player.Con
+
             );
+
+            _statScalingService.CalculateArmorHp(armor, combatant);
+            _statScalingService.CalculateWeaponDmg(weapon, combatant);
+
+            return combatant;
         }
 
         public Combatant ToCombatant(Enemies enemy)

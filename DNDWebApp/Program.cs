@@ -20,6 +20,7 @@ namespace DNDWebApp
             builder.Services.AddControllersWithViews();
             builder.Services.AddScoped<StoryService>();
             builder.Services.AddScoped<CombatService>();
+            builder.Services.AddScoped<StatScalingService>();
             builder.Services.AddDbContext<DnDContext>(options =>
             options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
