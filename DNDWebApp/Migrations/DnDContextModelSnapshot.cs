@@ -53,6 +53,12 @@ namespace DNDWebApp.Migrations
                     b.Property<int>("Dex")
                         .HasColumnType("int");
 
+                    b.Property<string>("EquippedArmorId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EquippedWeaponId")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<double>("EvasionRate")
                         .HasColumnType("float");
 
@@ -88,24 +94,27 @@ namespace DNDWebApp.Migrations
                     b.Property<double>("BaseHpAdd")
                         .HasColumnType("float");
 
-                    b.Property<double>("ConMult")
-                        .HasColumnType("float");
-
-                    b.Property<double>("DexMult")
-                        .HasColumnType("float");
-
                     b.Property<double>("EvasionRate")
                         .HasColumnType("float");
 
-                    b.Property<double>("IntMult")
-                        .HasColumnType("float");
+                    b.Property<bool>("IsConMult")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDexMult")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDualScaled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsIntMult")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsStrMult")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<double>("StrMult")
-                        .HasColumnType("float");
 
                     b.Property<string>("Tier")
                         .IsRequired()
@@ -169,21 +178,24 @@ namespace DNDWebApp.Migrations
                     b.Property<double>("BaseAtkSpd")
                         .HasColumnType("float");
 
-                    b.Property<double>("ConMult")
-                        .HasColumnType("float");
+                    b.Property<bool>("IsConMult")
+                        .HasColumnType("bit");
 
-                    b.Property<double>("DexMult")
-                        .HasColumnType("float");
+                    b.Property<bool>("IsDexMult")
+                        .HasColumnType("bit");
 
-                    b.Property<double>("IntMult")
-                        .HasColumnType("float");
+                    b.Property<bool>("IsDualScaled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsIntMult")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsStrMult")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<double>("StrMult")
-                        .HasColumnType("float");
 
                     b.Property<string>("Tier")
                         .IsRequired()

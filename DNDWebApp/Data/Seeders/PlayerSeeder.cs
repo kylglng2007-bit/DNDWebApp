@@ -28,7 +28,10 @@ namespace DNDWebApp.Data.Seeders
                     EvasionRate = 0.05,
                     Defense = 12,
                     CombatHp = 160,
-                    CritRate = 0.15
+                    CritRate = 0.15,
+                    EquippedWeaponId = "iron-dagger-1",
+                    EquippedArmorId = "leather-vest-1"
+                    
                 },
 
             };

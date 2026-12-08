@@ -34,7 +34,7 @@ namespace DNDWebApp.Services
             if (armor.IsDexMult)
             {
                 finalHp += armor.BaseHpAdd * (rate * player.Dex);
-                player.EvasionRate += 2 * player.Dex; // MORE EVASION
+                player.EvasionRate += 0.02 * player.Dex; // MORE EVASION
             }
             if (armor.IsIntMult)
             {
@@ -58,6 +58,7 @@ namespace DNDWebApp.Services
 
             double rate = weapon.IsDualScaled ? 0.02 : 0.05;
             double finalDmg = weapon.BaseAtkDmg;
+            player.AttackSpeed = weapon.BaseAtkSpd;
 
             if (weapon.IsStrMult) finalDmg += weapon.BaseAtkDmg * ((rate + 0.02) * player.Str); // MORE BASE DMG
             if (weapon.IsDexMult)
@@ -69,7 +70,7 @@ namespace DNDWebApp.Services
             if (weapon.IsIntMult)
             {
                 finalDmg += weapon.BaseAtkDmg * (rate * player.Int);
-                player.CritRate += 2 * player.Int; // MORE CRIT RATE
+                player.CritRate += 0.02 * player.Int; // MORE CRIT RATE
             }
             
             if (weapon.IsConMult)

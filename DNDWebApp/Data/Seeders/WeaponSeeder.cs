@@ -19,6 +19,11 @@ namespace DNDWebApp.Data.Seeders
                     BaseAtkDmg = 10,
                     BaseAtkSpd = 1.0,
                     AddCritRate = 0.05,
+                    IsConMult = false,
+                    IsDexMult = false,
+                    IsDualScaled = false,
+                    IsIntMult = false,
+                    IsStrMult = true
 
                 },
                 new Weapons
@@ -29,7 +34,11 @@ namespace DNDWebApp.Data.Seeders
                     BaseAtkDmg = 7,
                     BaseAtkSpd = 1.5,
                     AddCritRate = 0.15,
-
+                    IsConMult = false,
+                    IsDexMult = true,
+                    IsDualScaled = false,
+                    IsIntMult = false,
+                    IsStrMult = false
                 }
             };
 
