@@ -18,6 +18,8 @@ namespace DNDWebApp.Services
             _context = context;
         }
 
+
+        // ACTION BUTTONS
         public void EquipWeapon(int playerId, string weaponId)
         {
             var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
@@ -62,6 +64,23 @@ namespace DNDWebApp.Services
                 _context.SaveChanges();
             }
         }
+
+        public void UseConsumable(int playerId, string consumableId)
+        {
+            var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
+            var consumable = _context.Consumable.FirstOrDefault(c => c.Id == consumableId);
+
+            if (player != null && consumable != null)
+            {
+                player.Con += consumable.ConBuff;
+                player.Dex += consumable.DexBuff;
+                player.Str += consumable.StrBuff;
+                player.Int += consumable.IntBuff;
+                Math.Clamp(player.CurrentHp + consumable.HealAmount, 0, 5);
+            }
+        }
+
+        
 
     }
 }

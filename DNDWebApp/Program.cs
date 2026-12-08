@@ -34,6 +34,7 @@ namespace DNDWebApp
                 WeaponSeeder.Seed(context);
                 ArmorSeeder.Seed(context);
                 PlayerSeeder.Seed(context);
+                ConsumableSeeder.Seed(context);
             }
 
             // Configure the HTTP request pipeline.

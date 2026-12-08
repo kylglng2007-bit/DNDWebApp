@@ -21,6 +21,63 @@ namespace DNDWebApp.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("DNDWebApp.Models.BaseModels.Consumables", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("ConBuff")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DexBuff")
+                        .HasColumnType("int");
+
+                    b.Property<int>("HealAmount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IntBuff")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("StrBuff")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Consumable");
+                });
+
+            modelBuilder.Entity("DNDWebApp.Models.BaseModels.Inventories", b =>
+                {
+                    b.Property<int>("UserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserId"));
+
+                    b.Property<string>("ArmorId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ConsumableId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RandomItemId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SlotNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WeaponId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("Inventory");
+                });
+
             modelBuilder.Entity("DNDWebApp.Models.BaseModels.Players", b =>
                 {
                     b.Property<int>("UserId")

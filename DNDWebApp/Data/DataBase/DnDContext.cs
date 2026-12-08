@@ -16,6 +16,8 @@ namespace DNDWebApp.Data.DataBase
         public DbSet<Armors> Armor { get; set; }
         public DbSet<Weapons> Weapon { get; set; }
         public DbSet<Players> Player { get; set; }
+        public DbSet<Consumables> Consumable { get; set; }
+        public DbSet<Inventories> Inventory { get; set; }
 
 
 
