@@ -1,0 +1,21 @@
+@model StoryDashboardViewModel
+@{
+    ViewData["Title"] = "Your stories";
+}
+<h1>Your stories</h1>
+<p>Start a new adventure or continue where you left off.</p>
+<form asp-action="NewStory" method="post" class="mb-3">
+    <button type="submit" class="btn btn-primary">Start a new story</button>
+</form>
+@if (Model.HasSavedProgress)
+{
+    <p>Saved scene: <strong>@Model.CurrentNodeTitle</strong></p>
+    <p>Last saved: <time datetime="@Model.UpdatedAtUtc?.ToString("O")">@Model.UpdatedAtUtc?.ToLocalTime().ToString("g")</time></p>
+    <form asp-action="Resume" method="post">
+        <button type="submit" class="btn btn-outline-primary">Continue story</button>
+    </form>
+}
+else
+{
+    <p>You don't have a saved story yet.</p>
+}
