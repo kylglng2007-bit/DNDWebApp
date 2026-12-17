@@ -3,8 +3,6 @@ using DNDWebApp.Models.BaseModels;
 using DNDWebApp.Models.CombatModels;
 using System.Numerics;
 
-
-
 namespace DNDWebApp.Services
 {
     public class CombatService // JOB IS TO SIMULATE COMBAT
@@ -18,6 +16,7 @@ namespace DNDWebApp.Services
             _context = context;
             _statScalingService = statScalingService;
         }
+
         public Players? GetPlayerByUserId(string userId)
         {
             if (_context == null)
@@ -36,7 +35,6 @@ namespace DNDWebApp.Services
 
         public Combatant ToCombatant(Players player)
         {
-
             Armors? armor = player.EquippedArmorId != null
                 ? _context.Armor.FirstOrDefault(armor => armor.Id == player.EquippedArmorId) : null;
 
@@ -44,7 +42,6 @@ namespace DNDWebApp.Services
                 ? _context.Weapon.FirstOrDefault(weapon => weapon.Id == player.EquippedWeaponId) : null;
 
             var combatant = new Combatant(
-
                 name: player.Name,
                 isPlayer: true,
                 maxCombatHp: player.CombatHp > 0 ? player.CombatHp : player.MaxHp,
@@ -57,7 +54,6 @@ namespace DNDWebApp.Services
                 dex: player.Dex,
                 intel: player.Int,
                 con: player.Con
-
             );
 
             _statScalingService.CalculateArmorHp(armor, combatant);
@@ -68,7 +64,6 @@ namespace DNDWebApp.Services
 
         public Combatant ToCombatant(Enemies enemy)
         {
-
             return new Combatant(
                 name: enemy.Name,
                 isPlayer: false,
@@ -85,12 +80,38 @@ namespace DNDWebApp.Services
             );
         }
 
-        public void TakeDamage (Combatant target, double damage) // RECEIVE DMG
+        public int EstimateWinChance(Players player, string enemyId, int simulations = 250)
+        {
+            if (string.IsNullOrWhiteSpace(enemyId) || simulations <= 0)
+                return 0;
+
+            var enemyTemplate = GetEnemyById(enemyId);
+            if (enemyTemplate == null)
+                return 0;
+
+            int wins = 0;
+
+            for (int i = 0; i < simulations; i++)
+            {
+                var playerCombatant = ToCombatant(player);
+                var enemyCombatant = ToCombatant(enemyTemplate);
+                var simResult = SimulateCombat(playerCombatant, enemyCombatant);
+
+                if (simResult.PlayerWon)
+                {
+                    wins++;
+                }
+            }
+
+            double winRate = (double)wins / simulations * 100.0;
+            return (int)Math.Round(winRate);
+        }
+
+        public void TakeDamage(Combatant target, double damage) // RECEIVE DMG
         {
             if (damage <= 0) return;
 
             target.CurrentCombatHp = Math.Max(0, target.CurrentCombatHp - damage);
-        
         }
 
         public void ScheduleNextAttack(Combatant fighter, double currentTime)
@@ -117,7 +138,7 @@ namespace DNDWebApp.Services
                 DamageAmount = DamageAmount,
                 TargerCurrentHp = target.CurrentCombatHp,
                 TargetMaxHp = target.MaxCombatHp
-            });  
+            });
         }
 
         public void ResolveSwing(
@@ -133,7 +154,8 @@ namespace DNDWebApp.Services
 
             RecordEvent(result, ref eventOrder, currentTime, CombatEventType.Attack, attacker, defender);
 
-            if (defender.EvasionRate > 0 && _rng.NextDouble() < defender.EvasionRate)
+            double evasionChance = defender.EvasionRate > 1 ? defender.EvasionRate / 100.0 : defender.EvasionRate;
+            if (evasionChance > 0 && _rng.NextDouble() < evasionChance)
             {
                 RecordEvent(result, ref eventOrder, currentTime, CombatEventType.Evade, attacker, defender);
                 return;
@@ -146,15 +168,14 @@ namespace DNDWebApp.Services
 
             TakeDamage(defender, damage);
             RecordEvent(result, ref eventOrder, currentTime, CombatEventType.Damage, attacker, defender, damage);
-            
+
             if (!defender.IsAlive)
             {
                 RecordEvent(result, ref eventOrder, currentTime, CombatEventType.Defeat, attacker, defender);
             }
-
         }
 
-        public CombatResult SimulateCombat (Combatant player, Combatant enemy)
+        public CombatResult SimulateCombat(Combatant player, Combatant enemy)
         {
             var result = new CombatResult
             {
@@ -186,11 +207,7 @@ namespace DNDWebApp.Services
             result.PlayerWon = player.IsAlive && !enemy.IsAlive;
             result.DurationSeconds = Math.Round(currentTime, 3);
 
-
             return result;
-
         }
-
-
     }
 }

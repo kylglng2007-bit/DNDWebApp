@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 
 namespace DNDWebApp.Controllers;
@@ -92,6 +93,7 @@ public sealed class StoryController : Controller
 
     [HttpGet]
     [HttpGet]
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
         var userId = GetActiveUserId();
@@ -103,9 +105,9 @@ public sealed class StoryController : Controller
         if (currentNode is null)
             return RedirectToAction(nameof(Dashboard));
 
-        // -----------------------------------------
         var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
         var chances = new List<int?>();
+        var winChances = new List<int?>();
 
         foreach (var choice in currentNode.Choices)
         {
@@ -125,13 +127,23 @@ public sealed class StoryController : Controller
             {
                 chances.Add(null); // no roll for this button
             }
+
+            if (player != null && !string.IsNullOrWhiteSpace(choice.EnemyId))
+            {
+                winChances.Add(_combatService.EstimateWinChance(player, choice.EnemyId));
+            }
+            else
+            {
+                winChances.Add(null);
+            }
         }
 
         ViewBag.Chances = chances;
-        // -----------------------------------------
+        ViewBag.WinChances = winChances;
 
         return View(currentNode);
     }
+
 
     [HttpPost]
     [ValidateAntiForgeryToken]

@@ -2,6 +2,9 @@
 @{
     ViewData["Title"] = Model.Title;
     var chances = ViewBag.Chances as List<int?>;
+    //----- added -----
+    var winChances = ViewBag.WinChances as List<int?>;
+    //-----------------
 }
 
 <h1>@Model.Title</h1>
@@ -15,6 +18,96 @@
     </div>
 }
 
+@if (TempData["CombatResultJson"] != null)
+{
+    var combatJson = TempData["CombatResultJson"]!.ToString()!;
+
+    <div id="combat-box" class="border rounded p-3 mb-3 bg-dark text-light">
+        <h4 class="mb-2">Combat</h4>
+
+        <!-- Live HP readout -->
+        <div class="d-flex justify-content-between mb-2">
+            <div>
+                <strong id="c-player-name">Player</strong>:
+                <span id="c-player-hp">-</span>
+            </div>
+            <div>
+                <strong id="c-enemy-name">Enemy</strong>:
+                <span id="c-enemy-hp">-</span>
+            </div>
+        </div>
+
+        <!-- Scrolling combat log -->
+        <ul id="combat-log" class="list-unstyled mb-2 small" style="max-height: 220px; overflow-y: auto;"></ul>
+
+        <!-- Hidden until the last event finishes -->
+        <p id="combat-outcome" class="fw-bold mb-0 d-none"></p>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            const data = @Html.Raw(combatJson);
+
+            const playerNameEl = document.getElementById("c-player-name");
+            const enemyNameEl = document.getElementById("c-enemy-name");
+            const playerHpEl = document.getElementById("c-player-hp");
+            const enemyHpEl = document.getElementById("c-enemy-hp");
+            const logEl = document.getElementById("combat-log");
+            const outcomeEl = document.getElementById("combat-outcome");
+
+            if (!playerNameEl || !enemyNameEl || !playerHpEl || !enemyHpEl || !logEl || !outcomeEl) {
+                return;
+            }
+
+            // Initial setup
+            playerNameEl.textContent = data.PlayerName;
+            enemyNameEl.textContent = data.EnemyName;
+            playerHpEl.textContent = `${data.PlayerMaxHp} / ${data.PlayerMaxHp} HP`;
+            enemyHpEl.textContent = `${data.EnemyMaxHp} / ${data.EnemyMaxHp} HP`;
+
+            function formatEvent(ev) {
+                const actor = ev.ActorIsPlayer ? data.PlayerName : data.EnemyName;
+                const target = ev.TargetIsPlayer ? data.PlayerName : data.EnemyName;
+                const dmg = Number(ev.DamageAmount).toFixed(2);
+
+                if (ev.EventType === 1) return `${actor} hits ${target} for ${dmg} dmg!`;
+                if (ev.EventType === 2) return `${target} dodged ${actor}'s attack.`;
+                if (ev.EventType === 3) return `${target} has been defeated!`;
+                return `${actor} attacks ${target}...`;
+            }
+
+            // Sort by Order and schedule each event using its Timestamp
+            const events = (data.Events || []).slice().sort(function (a, b) {
+                return a.Order - b.Order;
+            });
+
+            events.forEach(function (ev) {
+                setTimeout(function () {
+                    const li = document.createElement("li");
+                    li.textContent = `[${Number(ev.Timestamp).toFixed(2)}s] ${formatEvent(ev)}`;
+                    logEl.appendChild(li);
+                    logEl.scrollTop = logEl.scrollHeight;
+
+                    const hpText = `${Math.max(0, Number(ev.TargerCurrentHp)).toFixed(2)} / ${ev.TargetMaxHp} HP`;
+                    if (ev.TargetIsPlayer) {
+                        playerHpEl.textContent = hpText;
+                    } else {
+                        enemyHpEl.textContent = hpText;
+                    }
+                }, ev.Timestamp * 1000);
+            });
+
+            // Reveal Victory / Defeat after the final event
+            const finishMs = (Number(data.DurationSeconds) || 0) * 1000 + 300;
+            setTimeout(function () {
+                outcomeEl.classList.remove("d-none");
+                outcomeEl.classList.add(data.PlayerWon ? "text-success" : "text-danger");
+                outcomeEl.textContent = data.PlayerWon ? "Victory!" : "Defeat!";
+            }, finishMs);
+        })();
+    </script>
+}
+
 <p>@Model.NarrativeText</p>
 
 @if (Model.Choices.Count > 0)
@@ -24,6 +117,9 @@
     {
         var choice = Model.Choices[i];
         int? chance = (chances != null && i < chances.Count) ? chances[i] : null;
+        //----- added -----
+        int? winChance = (winChances != null && i < winChances.Count) ? winChances[i] : null;
+        //-----------------
 
         <form asp-controller="Story" asp-action="Choose" method="post" class="mb-2">
             @Html.AntiForgeryToken()
@@ -35,6 +131,12 @@
                 {
                     <span> (@choice.RollStat!.ToUpper() @chance.Value%)</span>
                 }
+                @*----- added -----*@
+                @if (winChance.HasValue)
+                {
+                    <span> (Win @winChance.Value%)</span>
+                }
+                @*-----------------*@
             </button>
         </form>
     }

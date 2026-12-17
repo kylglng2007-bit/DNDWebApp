@@ -2,6 +2,7 @@
 {
     public class StoryNode
     {
+        
         public string Id { get; set; }
         public string Title { get; set; }
         public string NarrativeText { get; set; }
