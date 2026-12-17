@@ -7,7 +7,12 @@ namespace DNDWebApp.Controllers;
 [AllowAnonymous]
 public sealed class HomeController : Controller
 {
-    public IActionResult Index() => RedirectToAction("Dashboard", "Story");
+    public IActionResult Index()
+    {
+        return User.Identity?.IsAuthenticated == true
+            ? RedirectToAction("Dashboard", "Story")
+            : View();
+    }
 
     public IActionResult Privacy() => View();
 
