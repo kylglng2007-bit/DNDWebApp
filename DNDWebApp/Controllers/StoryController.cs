@@ -7,8 +7,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
-
 
 namespace DNDWebApp.Controllers;
 
@@ -24,14 +22,13 @@ public sealed class StoryController : Controller
     private readonly PlayerService _playerService;
 
     public StoryController(
-            StoryService storyService,
-            ApplicationDbContext db,
-            DnDContext dnd,
-            CombatService combatService,
-            InventoryService inventoryService,
-            RngService rngService,
-            PlayerService playerService)
-
+        StoryService storyService,
+        ApplicationDbContext db,
+        DnDContext dnd,
+        CombatService combatService,
+        InventoryService inventoryService,
+        RngService rngService,
+        PlayerService playerService)
     {
         _storyService = storyService;
         _db = db;
@@ -103,6 +100,7 @@ public sealed class StoryController : Controller
 
         TempData.Remove("CombatResultJson");
         TempData.Remove("CombatRoll");
+        TempData.Remove("CombatRollMode");
         TempData.Remove("CombatMultiplier");
         TempData.Remove("RollPassed");
 
@@ -121,8 +119,6 @@ public sealed class StoryController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpGet]
-    [HttpGet]
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -157,7 +153,7 @@ public sealed class StoryController : Controller
                 int nextDepth = depthMap[currentId] + 1;
                 foreach (var choice in node.Choices)
                 {
-                    var nextId = choice.NextNodeId?.Trim(); // swap NextNodeId if named differently
+                    var nextId = choice.NextNodeId?.Trim();
                     if (!string.IsNullOrEmpty(nextId) && !depthMap.ContainsKey(nextId))
                     {
                         depthMap[nextId] = nextDepth;
@@ -182,7 +178,6 @@ public sealed class StoryController : Controller
         ViewBag.TotalScenes = totalScenes;
         ViewBag.ProgressPercent = progressPercent;
 
-
         var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
         var chances = new List<int?>();
         var winChances = new List<int?>();
@@ -203,7 +198,7 @@ public sealed class StoryController : Controller
             }
             else
             {
-                chances.Add(null); // no roll for this button
+                chances.Add(null);
             }
 
             if (player != null && !string.IsNullOrWhiteSpace(choice.EnemyId))
@@ -218,15 +213,11 @@ public sealed class StoryController : Controller
 
         ViewBag.Chances = chances;
         ViewBag.WinChances = winChances;
-
-        ViewBag.Chances = chances;
-        ViewBag.WinChances = winChances;
         ViewBag.CurrentHp = player?.CurrentHp ?? 0;
         ViewBag.MaxHp = player?.MaxHp ?? 0;
 
         return View(currentNode);
     }
-
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -254,12 +245,9 @@ public sealed class StoryController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        // >>> 1. Declare these outside `if (player != null)` <<<
         string targetNodeId = nextNodeId;
         bool? checkPassed = null;
-        bool? combatWon = null;
 
-        // Load the player and apply stat rolls, HP/Gold changes, items, and combat
         var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
         if (player != null)
         {
@@ -274,7 +262,7 @@ public sealed class StoryController : Controller
                     chosenChoice.Difficulty
                 );
 
-                checkPassed = check.Passed; // >>> 2. Assign checkPassed <<<
+                checkPassed = check.Passed;
                 TempData["RollPassed"] = check.Passed;
                 hpChangeToApply = check.Passed ? chosenChoice.HpChange : chosenChoice.FailHpChange;
             }
@@ -297,11 +285,21 @@ public sealed class StoryController : Controller
                     isConsumable: chosenChoice.ItemType.Equals("Consumable", StringComparison.OrdinalIgnoreCase)
                 );
             }
+
+            if (checkPassed == true && !string.IsNullOrWhiteSpace(chosenChoice.WinNextNodeId))
+            {
+                targetNodeId = chosenChoice.WinNextNodeId;
+            }
+            else if (checkPassed == false && !string.IsNullOrWhiteSpace(chosenChoice.LoseNextNodeId))
+            {
+                targetNodeId = chosenChoice.LoseNextNodeId;
+            }
         }
 
-        progress!.CurrentNodeId = nextNodeId;
+        progress!.CurrentNodeId = targetNodeId;
         progress.UpdatedAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync();
+
         return RedirectToAction(nameof(Index));
     }
 
@@ -320,6 +318,9 @@ public sealed class StoryController : Controller
         var chosenChoice = currentNode.Choices[choiceIndex];
         if (chosenChoice.NextNodeId != nextNodeId || string.IsNullOrWhiteSpace(chosenChoice.EnemyId))
             return BadRequest("That combat choice is not valid.");
+
+        string targetNodeId = nextNodeId;
+        bool? combatWon = null;
 
         var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
         if (player != null)
@@ -352,16 +353,16 @@ public sealed class StoryController : Controller
                 int preFightRoll = rollDice ? _rngService.RollDie(20) : 10;
                 double combatMultiplier = _rngService.GetCombatMultiplier(preFightRoll);
 
-                    playerCombatant.AttackPower = Math.Round(playerCombatant.AttackPower * combatMultiplier, 2);
-                    playerCombatant.MaxCombatHp = Math.Round(playerCombatant.MaxCombatHp * combatMultiplier, 2);
-                    playerCombatant.CurrentCombatHp = playerCombatant.MaxCombatHp;
+                playerCombatant.AttackPower = Math.Round(playerCombatant.AttackPower * combatMultiplier, 2);
+                playerCombatant.MaxCombatHp = Math.Round(playerCombatant.MaxCombatHp * combatMultiplier, 2);
+                playerCombatant.CurrentCombatHp = playerCombatant.MaxCombatHp;
 
                 TempData["CombatRoll"] = preFightRoll;
                 TempData["CombatRollMode"] = rollDice ? "Rolled d20" : "Base 10";
                 TempData["CombatMultiplier"] = combatMultiplier.ToString("0.##");
 
-                    var combatResult = _combatService.SimulateCombat(playerCombatant, enemyCombatant);
-                    combatWon = combatResult.PlayerWon; // >>> 3. Assign combatWon <<<
+                var combatResult = _combatService.SimulateCombat(playerCombatant, enemyCombatant);
+                combatWon = combatResult.PlayerWon;
 
                 if (!combatResult.PlayerWon)
                 {
@@ -369,25 +370,21 @@ public sealed class StoryController : Controller
                     await _dnd.SaveChangesAsync();
                 }
 
-                    TempData["CombatResultJson"] = System.Text.Json.JsonSerializer.Serialize(combatResult);
-                }
+                TempData["CombatResultJson"] = System.Text.Json.JsonSerializer.Serialize(combatResult);
             }
 
-            // >>> 4. Resolve branch target <<<
-            bool? outcome = combatWon ?? checkPassed;
-
-            if (outcome == true && !string.IsNullOrWhiteSpace(chosenChoice.WinNextNodeId))
+            if (combatWon == true && !string.IsNullOrWhiteSpace(chosenChoice.WinNextNodeId))
             {
                 targetNodeId = chosenChoice.WinNextNodeId;
             }
-            else if (outcome == false && !string.IsNullOrWhiteSpace(chosenChoice.LoseNextNodeId))
+            else if (combatWon == false && !string.IsNullOrWhiteSpace(chosenChoice.LoseNextNodeId))
             {
                 targetNodeId = chosenChoice.LoseNextNodeId;
             }
         }
 
-        // >>> 5. Use targetNodeId when saving progress and redirecting <<<
         progress!.CurrentNodeId = targetNodeId;
+        progress.UpdatedAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync();
 
         return RedirectToAction(nameof(Index));
