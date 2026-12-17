@@ -230,7 +230,6 @@ public sealed class StoryController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-
     public async Task<IActionResult> Choose(int choiceIndex, string nextNodeId)
     {
         var userId = GetActiveUserId();
@@ -238,13 +237,22 @@ public sealed class StoryController : Controller
         var nodes = _storyService.LoadStory();
         var currentNode = progress is null ? null : nodes.FirstOrDefault(node => node.Id == progress.CurrentNodeId);
 
-        // Validate the exact choice button the player clicked using choiceIndex
         if (currentNode is null || choiceIndex < 0 || choiceIndex >= currentNode.Choices.Count)
             return BadRequest("That story choice is not valid.");
 
         var chosenChoice = currentNode.Choices[choiceIndex];
         if (chosenChoice.NextNodeId != nextNodeId || !nodes.Any(node => node.Id == nextNodeId))
             return BadRequest("That story choice is not valid.");
+
+        // Pause before combat so the player can choose Keep Base (10) vs. Roll d20
+        if (!string.IsNullOrWhiteSpace(chosenChoice.EnemyId))
+        {
+            TempData["PendingCombatChoiceIndex"] = choiceIndex;
+            TempData["PendingCombatNextNodeId"] = nextNodeId;
+            TempData["PendingCombatEnemyId"] = chosenChoice.EnemyId;
+            TempData["PendingCombatChoiceText"] = chosenChoice.Text;
+            return RedirectToAction(nameof(Index));
+        }
 
         // >>> 1. Declare these outside `if (player != null)` <<<
         string targetNodeId = nextNodeId;
@@ -257,7 +265,6 @@ public sealed class StoryController : Controller
         {
             int hpChangeToApply = chosenChoice.HpChange;
 
-            // 1. Run stat check if this choice has RollStat set (e.g., "dex")
             if (!string.IsNullOrWhiteSpace(chosenChoice.RollStat))
             {
                 ChoiceCheckResult check = _rngService.RollChoiceCheck(
@@ -269,11 +276,9 @@ public sealed class StoryController : Controller
 
                 checkPassed = check.Passed; // >>> 2. Assign checkPassed <<<
                 TempData["RollPassed"] = check.Passed;
-
                 hpChangeToApply = check.Passed ? chosenChoice.HpChange : chosenChoice.FailHpChange;
             }
 
-            // 2. Apply HP and Gold changes
             if (hpChangeToApply != 0)
                 player.CurrentHp = Math.Clamp(player.CurrentHp + hpChangeToApply, 0, player.MaxHp);
 
@@ -282,7 +287,51 @@ public sealed class StoryController : Controller
 
             await _dnd.SaveChangesAsync();
 
-            // 3. Grant item if specified
+            if (!string.IsNullOrWhiteSpace(chosenChoice.GrantItemId) && !string.IsNullOrWhiteSpace(chosenChoice.ItemType))
+            {
+                _inventoryService.AddToInventory(
+                    userId,
+                    chosenChoice.GrantItemId,
+                    isWeapon: chosenChoice.ItemType.Equals("Weapon", StringComparison.OrdinalIgnoreCase),
+                    isArmor: chosenChoice.ItemType.Equals("Armor", StringComparison.OrdinalIgnoreCase),
+                    isConsumable: chosenChoice.ItemType.Equals("Consumable", StringComparison.OrdinalIgnoreCase)
+                );
+            }
+        }
+
+        progress!.CurrentNodeId = nextNodeId;
+        progress.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResolveCombat(int choiceIndex, string nextNodeId, bool rollDice = false)
+    {
+        var userId = GetActiveUserId();
+        var progress = await _db.StoryProgress.SingleOrDefaultAsync(item => item.UserId == userId);
+        var nodes = _storyService.LoadStory();
+        var currentNode = progress is null ? null : nodes.FirstOrDefault(node => node.Id == progress.CurrentNodeId);
+
+        if (currentNode is null || choiceIndex < 0 || choiceIndex >= currentNode.Choices.Count)
+            return BadRequest("That story choice is not valid.");
+
+        var chosenChoice = currentNode.Choices[choiceIndex];
+        if (chosenChoice.NextNodeId != nextNodeId || string.IsNullOrWhiteSpace(chosenChoice.EnemyId))
+            return BadRequest("That combat choice is not valid.");
+
+        var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
+        if (player != null)
+        {
+            if (chosenChoice.HpChange != 0)
+                player.CurrentHp = Math.Clamp(player.CurrentHp + chosenChoice.HpChange, 0, player.MaxHp);
+
+            if (chosenChoice.GoldChange != 0)
+                player.Gold = Math.Max(0, player.Gold + chosenChoice.GoldChange);
+
+            await _dnd.SaveChangesAsync();
+
             if (!string.IsNullOrWhiteSpace(chosenChoice.GrantItemId) && !string.IsNullOrWhiteSpace(chosenChoice.ItemType))
             {
                 _inventoryService.AddToInventory(
@@ -294,33 +343,31 @@ public sealed class StoryController : Controller
                 );
             }
 
-            // 4. Trigger combat if specified
-            if (!string.IsNullOrWhiteSpace(chosenChoice.EnemyId))
+            var enemy = _combatService.GetEnemyById(chosenChoice.EnemyId);
+            if (enemy != null)
             {
-                var enemy = _combatService.GetEnemyById(chosenChoice.EnemyId);
-                if (enemy != null)
-                {
-                    var playerCombatant = _combatService.ToCombatant(player);
-                    var enemyCombatant = _combatService.ToCombatant(enemy);
+                var playerCombatant = _combatService.ToCombatant(player);
+                var enemyCombatant = _combatService.ToCombatant(enemy);
 
-                    int preFightRoll = _rngService.RollDie(20);
-                    double combatMultiplier = _rngService.GetCombatMultiplier(preFightRoll);
+                int preFightRoll = rollDice ? _rngService.RollDie(20) : 10;
+                double combatMultiplier = _rngService.GetCombatMultiplier(preFightRoll);
 
                     playerCombatant.AttackPower = Math.Round(playerCombatant.AttackPower * combatMultiplier, 2);
                     playerCombatant.MaxCombatHp = Math.Round(playerCombatant.MaxCombatHp * combatMultiplier, 2);
                     playerCombatant.CurrentCombatHp = playerCombatant.MaxCombatHp;
 
-                    TempData["CombatRoll"] = preFightRoll;
-                    TempData["CombatMultiplier"] = combatMultiplier.ToString("0.##");
+                TempData["CombatRoll"] = preFightRoll;
+                TempData["CombatRollMode"] = rollDice ? "Rolled d20" : "Base 10";
+                TempData["CombatMultiplier"] = combatMultiplier.ToString("0.##");
 
                     var combatResult = _combatService.SimulateCombat(playerCombatant, enemyCombatant);
                     combatWon = combatResult.PlayerWon; // >>> 3. Assign combatWon <<<
 
-                    if (!combatResult.PlayerWon)
-                    {
-                        player.CurrentHp = Math.Clamp(player.CurrentHp - 1, 0, player.MaxHp);
-                        await _dnd.SaveChangesAsync();
-                    }
+                if (!combatResult.PlayerWon)
+                {
+                    player.CurrentHp = Math.Clamp(player.CurrentHp - 1, 0, player.MaxHp);
+                    await _dnd.SaveChangesAsync();
+                }
 
                     TempData["CombatResultJson"] = System.Text.Json.JsonSerializer.Serialize(combatResult);
                 }
