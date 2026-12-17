@@ -7,20 +7,14 @@ namespace DNDWebApp.Services
 {
     public class InventoryService
     {
-
-        private readonly DnDContext? _context;
-
-        public InventoryService()
-        {
-        }
+        private readonly DnDContext _context;
 
         public InventoryService(DnDContext context)
         {
             _context = context;
         }
 
-
-        // ACTION BUTTONS
+        // EQUIP / UNEQUIP
         public void EquipWeapon(int playerId, string weaponId)
         {
             var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
@@ -32,11 +26,12 @@ namespace DNDWebApp.Services
                 _context.SaveChanges();
             }
         }
+
         public void UnequipWeapon(int playerId)
         {
             var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
 
-            if (player.EquippedWeaponId != null)
+            if (player != null && player.EquippedWeaponId != null)
             {
                 player.EquippedWeaponId = null;
                 _context.SaveChanges();
@@ -46,11 +41,11 @@ namespace DNDWebApp.Services
         public void EquipArmor(int playerId, string armorId)
         {
             var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
-            var armor = _context.Armor.FirstOrDefault(w => w.Id == armorId);
+            var armor = _context.Armor.FirstOrDefault(a => a.Id == armorId);
 
             if (player != null && armor != null)
             {
-                player.EquippedWeaponId = armorId;
+                player.EquippedArmorId = armorId;
                 _context.SaveChanges();
             }
         }
@@ -59,39 +54,73 @@ namespace DNDWebApp.Services
         {
             var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
 
-            if (player.EquippedArmorId != null)
+            if (player != null && player.EquippedArmorId != null)
             {
-                player.EquippedWeaponId = null;
+                player.EquippedArmorId = null;
                 _context.SaveChanges();
             }
         }
 
-        public void UseConsumable(int playerId, string consumableId)
+        // USE CONSUMABLE FROM A SPECIFIC SLOT (1..8)
+        public bool UseConsumable(int playerId, int slotNumber, int maxHp)
         {
             var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
-            var consumable = _context.Consumable.FirstOrDefault(c => c.Id == consumableId);
+            var slot = _context.Inventory.FirstOrDefault(i => i.UserId == playerId && i.SlotNumber == slotNumber);
 
-            if (player != null && consumable != null)
+            if (player == null || slot == null || !slot.IsConsumable)
+                return false;
+
+            var consumable = _context.Consumable.FirstOrDefault(c => c.Id == slot.ItemId);
+
+            if (consumable == null)
+                return false;
+
+            player.Con += consumable.ConBuff;
+            player.Dex += consumable.DexBuff;
+            player.Str += consumable.StrBuff;
+            player.Int += consumable.IntBuff;
+            player.CurrentHp = Math.Clamp(player.CurrentHp + consumable.HealAmount, 0, maxHp);
+
+            _context.Inventory.Remove(slot);
+            _context.SaveChanges();
+            return true;
+        }
+
+        // ADD ITEM TO FIRST OPEN SLOT (1..8)
+        public bool AddToInventory(
+            int playerId,
+            string itemId,
+            bool isWeapon = false,
+            bool isArmor = false,
+            bool isConsumable = false,
+            bool isRandomItem = false)
+        {
+            var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
+            if (player == null)
+                return false;
+
+            var usedSlots = _context.Inventory
+                .Where(i => i.UserId == playerId)
+                .Select(i => i.SlotNumber)
+                .ToList();
+
+            int openSlot = Enumerable.Range(1, 8).FirstOrDefault(s => !usedSlots.Contains(s));
+            if (openSlot == 0)
+                return false;
+
+            _context.Inventory.Add(new Inventories
             {
-                player.Con += consumable.ConBuff;
-                player.Dex += consumable.DexBuff;
-                player.Str += consumable.StrBuff;
-                player.Int += consumable.IntBuff;
-                Math.Clamp(player.CurrentHp + consumable.HealAmount, 0, 5);
-            }
+                UserId = playerId,
+                SlotNumber = openSlot,
+                ItemId = itemId,
+                IsWeapon = isWeapon,
+                IsArmor = isArmor,
+                IsConsumable = isConsumable,
+                IsRandomItem = isRandomItem
+            });
+
+            _context.SaveChanges();
+            return true;
         }
-
-        // INVENTORY MANAGEMENT
-
-        public void AddToInventory(int playerId, int itemSlot, int itemId)
-        {
-            var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
-
-            
-            
-        }
-
-
-
     }
 }
