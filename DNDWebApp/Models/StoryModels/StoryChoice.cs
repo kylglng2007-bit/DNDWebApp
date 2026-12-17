@@ -15,4 +15,10 @@
     public int BaseChance { get; set; } = 40;
     public int Difficulty { get; set; } = 1;
     public int FailHpChange { get; set; }    // example: -1 on fail
+
+    // CHECK RESULT
+    public string? WinNextNodeId { get; set; }
+    public string? LoseNextNodeId { get; set; }
+    public string? SuccessText { get; set; }
+    public string? FailText { get; set; }
 }

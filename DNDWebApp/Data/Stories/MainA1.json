@@ -43,6 +43,8 @@
       {
         "text": "Try to dodge the wolf",
         "nextNodeId": "act1-04-cultist-attack",
+        "winNextNodeId": "act1-03a-dodge-success",
+        "loseNextNodeId": "act1-03b-dodge-fail",
         "rollStat": "dex",
         "baseChance": 40,
         "difficulty": 1,
@@ -51,7 +53,53 @@
       {
         "text": "Stand your ground and fight!",
         "nextNodeId": "act1-04-cultist-attack",
+        "winNextNodeId": "act1-03c-fight-win",
+        "loseNextNodeId": "act1-03d-fight-lose",
         "enemyId": "goblin-1"
+      }
+    ]
+  },
+  {
+    "id": "act1-03a-dodge-success",
+    "title": "Clean Escape",
+    "narrativeText": "You roll aside just as jaws snap at empty air. \"Whoa—didn't know I could pull that off.\" Unharmed, you slip past and keep moving.",
+    "choices": [
+      {
+        "text": "Keep moving",
+        "nextNodeId": "act1-04-cultist-attack"
+      }
+    ]
+  },
+  {
+    "id": "act1-03b-dodge-fail",
+    "title": "Narrowly Escaped",
+    "narrativeText": "Claws graze your side as you trip into the brush. You desperately run away—luckily, you manage to get away before it catches you.",
+    "choices": [
+      {
+        "text": "Catch your breath and move on",
+        "nextNodeId": "act1-04-cultist-attack"
+      }
+    ]
+  },
+  {
+    "id": "act1-03c-fight-win",
+    "title": "Threat Defeated",
+    "narrativeText": "Your final hit brings it down in the dirt. \"That was close.\" You steady your stance and continue down the road.",
+    "choices": [
+      {
+        "text": "Continue",
+        "nextNodeId": "act1-04-cultist-attack"
+      }
+    ]
+  },
+  {
+    "id": "act1-03d-fight-lose",
+    "title": "Battered Retreat",
+    "narrativeText": "Forced back against the roadside, you scramble upright and desperately run away. Luckily, you manage to get away into the trees.",
+    "choices": [
+      {
+        "text": "Limp onward",
+        "nextNodeId": "act1-04-cultist-attack"
       }
     ]
   },
