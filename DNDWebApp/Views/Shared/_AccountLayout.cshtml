@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Pixsprite</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&amp;family=Silkscreen:wght@400;700&amp;display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/account-auth.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="auth-shell">
+        <header class="auth-header">
+            <a class="brand" asp-controller="Home" asp-action="Index" aria-label="Pixsprite home">
+                <span class="brand-p">P</span><span class="brand-i">i</span><span class="brand-x">x</span><span class="brand-s">s</span><span class="brand-p2">p</span><span class="brand-r">r</span><span class="brand-i2">i</span><span class="brand-t">t</span><span class="brand-e">e</span>
+            </a>
+            <a class="back-link" asp-controller="Home" asp-action="Index"><span aria-hidden="true">&larr;</span> Back to Forest</a>
+        </header>
+        <main class="auth-main">
+            @RenderBody()
+        </main>
+        <footer class="auth-footer">JAKD Signed</footer>
+    </div>
+    <script src="~/js/account-auth.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
