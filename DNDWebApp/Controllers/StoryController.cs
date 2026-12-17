@@ -21,6 +21,7 @@ public sealed class StoryController : Controller
     private readonly CombatService _combatService;
     private readonly InventoryService _inventoryService;
     private readonly RngService _rngService;
+    private readonly PlayerService _playerService;
 
     public StoryController(
             StoryService storyService,
@@ -28,7 +29,8 @@ public sealed class StoryController : Controller
             DnDContext dnd,
             CombatService combatService,
             InventoryService inventoryService,
-            RngService rngService)
+            RngService rngService,
+            PlayerService playerService)
 
     {
         _storyService = storyService;
@@ -37,6 +39,7 @@ public sealed class StoryController : Controller
         _combatService = combatService;
         _inventoryService = inventoryService;
         _rngService = rngService;
+        _playerService = playerService;
     }
 
     private string GetActiveUserId(string? overrideUserId = null)
@@ -75,7 +78,34 @@ public sealed class StoryController : Controller
         if (nodes.Count == 0)
             return Content("No story found. Please check the Stories directory.");
 
+        var userId = GetActiveUserId();
+
+        var oldInventory = await _dnd.Inventory
+            .Where(i => i.UserId == userId)
+            .ToListAsync();
+        if (oldInventory.Count > 0)
+        {
+            _dnd.Inventory.RemoveRange(oldInventory);
+            await _dnd.SaveChangesAsync();
+        }
+
+        var oldPlayers = await _dnd.Player
+            .Where(p => p.UserId == userId)
+            .ToListAsync();
+        if (oldPlayers.Count > 0)
+        {
+            _dnd.Player.RemoveRange(oldPlayers);
+            await _dnd.SaveChangesAsync();
+        }
+
+        await _playerService.CreateDefaultPlayerAsync(userId, "Adventurer");
         await SaveProgressAsync(nodes[0].Id);
+
+        TempData.Remove("CombatResultJson");
+        TempData.Remove("CombatRoll");
+        TempData.Remove("CombatMultiplier");
+        TempData.Remove("RollPassed");
+
         return RedirectToAction(nameof(Index));
     }
 
@@ -140,6 +170,11 @@ public sealed class StoryController : Controller
 
         ViewBag.Chances = chances;
         ViewBag.WinChances = winChances;
+
+        ViewBag.Chances = chances;
+        ViewBag.WinChances = winChances;
+        ViewBag.CurrentHp = player?.CurrentHp ?? 0;
+        ViewBag.MaxHp = player?.MaxHp ?? 0;
 
         return View(currentNode);
     }
@@ -239,6 +274,12 @@ public sealed class StoryController : Controller
                     //-------------------------------------------------
 
                     var combatResult = _combatService.SimulateCombat(playerCombatant, enemyCombatant);
+
+                    if (!combatResult.PlayerWon)
+                    {
+                        player.CurrentHp = Math.Clamp(player.CurrentHp - 1, 0, player.MaxHp);
+                        await _dnd.SaveChangesAsync();
+                    }
 
                     TempData["CombatResultJson"] = System.Text.Json.JsonSerializer.Serialize(combatResult);
                 }

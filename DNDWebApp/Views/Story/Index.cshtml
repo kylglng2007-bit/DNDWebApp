@@ -9,6 +9,9 @@
 
 <h1>@Model.Title</h1>
 
+<p><strong>HP:</strong> @ViewBag.CurrentHp / @ViewBag.MaxHp</p>
+
+
 @if (TempData["RollPassed"] != null)
 {
     bool isSuccess = Convert.ToBoolean(TempData["RollPassed"]);

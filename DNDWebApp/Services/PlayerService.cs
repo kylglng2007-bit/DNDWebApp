@@ -55,7 +55,6 @@ namespace DNDWebApp.Services
                 Defense = 10,
                 EvasionRate = .10,
                 CritRate = .20,
-
             };
 
 

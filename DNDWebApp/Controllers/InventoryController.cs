@@ -62,7 +62,18 @@ namespace DNDWebApp.Controllers
                     var consumable = _context.Consumable.FirstOrDefault(c => c.Id == inv.ItemId);
                     itemName = consumable?.Name ?? inv.ItemId;
                     if (consumable != null)
-                        description = $"Heal: {consumable.HealAmount}";
+                    {
+                        var effects = new List<string>();
+                        if (consumable.HealAmount != 0) effects.Add($"Heal: +{consumable.HealAmount}");
+                        if (consumable.StrBuff != 0) effects.Add($"STR: +{consumable.StrBuff}");
+                        if (consumable.DexBuff != 0) effects.Add($"DEX: +{consumable.DexBuff}");
+                        if (consumable.IntBuff != 0) effects.Add($"INT: +{consumable.IntBuff}");
+                        if (consumable.ConBuff != 0) effects.Add($"CON: +{consumable.ConBuff}");
+
+                        description = effects.Count > 0
+                            ? string.Join(", ", effects)
+                            : "No effect";
+                    }
                 }
                 else if (inv.IsWeapon)
                 {

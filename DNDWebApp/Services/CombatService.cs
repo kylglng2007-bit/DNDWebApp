@@ -58,6 +58,7 @@ namespace DNDWebApp.Services
 
             _statScalingService.CalculateArmorHp(armor, combatant);
             _statScalingService.CalculateWeaponDmg(weapon, combatant);
+            combatant.CurrentCombatHp = combatant.MaxCombatHp;
 
             return combatant;
         }
