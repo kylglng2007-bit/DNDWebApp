@@ -11,6 +11,16 @@
 
 <p><strong>HP:</strong> @ViewBag.CurrentHp / @ViewBag.MaxHp</p>
 
+<div class="mb-3" style="max-width: 400px;">
+    <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 4px;">
+        <span>Progress (Scene @(ViewBag.CurrentScene ?? 0) / @(ViewBag.TotalScenes ?? 0))</span>
+        <span>@(ViewBag.ProgressPercent ?? 0)%</span>
+    </div>
+    <div style="width: 100%; height: 12px; background-color: #e0e0e0; border-radius: 6px; overflow: hidden;">
+        <div style="width: @(ViewBag.ProgressPercent ?? 0)%; height: 100%; background-color: #2b6cb0; transition: width 0.25s ease;"></div>
+    </div>
+</div>
+
 
 @if (TempData["RollPassed"] != null)
 {

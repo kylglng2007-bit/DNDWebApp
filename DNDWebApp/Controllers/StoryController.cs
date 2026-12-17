@@ -135,6 +135,54 @@ public sealed class StoryController : Controller
         if (currentNode is null)
             return RedirectToAction(nameof(Dashboard));
 
+        // PROGRESS BAR
+        var storyNodes = _storyService.LoadStory();
+        var nodeMap = storyNodes.ToDictionary(n => n.Id?.Trim() ?? "", StringComparer.OrdinalIgnoreCase);
+
+        // 1. Compute real depth (step number) of every node using BFS from the first node
+        var depthMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (storyNodes.Count > 0)
+        {
+            var startId = storyNodes[0].Id?.Trim() ?? "";
+            var queue = new Queue<string>();
+            depthMap[startId] = 1;
+            queue.Enqueue(startId);
+
+            while (queue.Count > 0)
+            {
+                var currentId = queue.Dequeue();
+                if (!nodeMap.TryGetValue(currentId, out var node) || node.Choices == null)
+                    continue;
+
+                int nextDepth = depthMap[currentId] + 1;
+                foreach (var choice in node.Choices)
+                {
+                    var nextId = choice.NextNodeId?.Trim(); // swap NextNodeId if named differently
+                    if (!string.IsNullOrEmpty(nextId) && !depthMap.ContainsKey(nextId))
+                    {
+                        depthMap[nextId] = nextDepth;
+                        queue.Enqueue(nextId);
+                    }
+                }
+            }
+        }
+
+        // 2. Current scene is the player's depth; total scenes is the max depth of the story
+        var currentKey = progress.CurrentNodeId?.Trim() ?? "";
+        int currentScene = depthMap.TryGetValue(currentKey, out var d) ? d : 1;
+        int totalScenes = depthMap.Values.Any() ? depthMap.Values.Max() : 1;
+
+        int progressPercent = Math.Clamp(
+            (int)Math.Round((double)currentScene / totalScenes * 100),
+            0,
+            100
+        );
+
+        ViewBag.CurrentScene = currentScene;
+        ViewBag.TotalScenes = totalScenes;
+        ViewBag.ProgressPercent = progressPercent;
+
+
         var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
         var chances = new List<int?>();
         var winChances = new List<int?>();
