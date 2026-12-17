@@ -1,12 +1,23 @@
-﻿@model List<DNDWebApp.Models.ViewModels.InventorySlotViewModel>
+﻿@using DNDWebApp.Models.ViewModels
+@model List<InventorySlotViewModel>
 
 @{
     ViewData["Title"] = "Inventory";
-    string playerId = ViewBag.PlayerId ?? "10001"; // Replace with your active player ID
+    var playerId = ViewBag.PlayerId as string;
+    var weaponSlot = ViewBag.WeaponSlot as InventorySlotViewModel
+        ?? new InventorySlotViewModel { SlotNumber = 9, IsEmpty = true };
+    var armorSlot = ViewBag.ArmorSlot as InventorySlotViewModel
+        ?? new InventorySlotViewModel { SlotNumber = 10, IsEmpty = true };
 }
 
-<div class="container mt-4">
-    <h2 class="mb-3">Inventory (8 Slots)</h2>
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Inventory</h2>
+        @if (!string.IsNullOrEmpty(playerId))
+        {
+            <span class="badge bg-secondary">Player: @playerId</span>
+        }
+    </div>
 
     @if (TempData["StatusMessage"] != null)
     {
@@ -16,72 +27,149 @@
         </div>
     }
 
-    <div class="row row-cols-1 row-cols-md-4 g-3">
+    <!-- Equipped Slots (Slot 9 = Weapon, Slot 10 = Armor) -->
+    <h4 class="mb-3">Equipped Gear</h4>
+    <div class="row g-3 mb-4">
+        <!-- Slot 9: Weapon -->
+        <div class="col-md-6">
+            <div class="card h-100 border-primary">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <strong>Weapon Slot</strong>
+                    <span class="badge bg-primary">Slot @weaponSlot.SlotNumber</span>
+                </div>
+                <div class="card-body">
+                    @if (weaponSlot.IsEmpty)
+                    {
+                        <p class="text-muted mb-0">No weapon equipped.</p>
+                    }
+                    else
+                    {
+                        <h5 class="card-title">@weaponSlot.ItemName</h5>
+                        @if (!string.IsNullOrEmpty(weaponSlot.Description))
+                        {
+                            <p class="card-text small text-muted mb-0">@weaponSlot.Description</p>
+                        }
+                    }
+                </div>
+                @if (!weaponSlot.IsEmpty)
+                {
+                    <div class="card-footer d-flex gap-2">
+                        <form asp-action="UnequipWeapon" method="post" class="d-inline">
+                            <input type="hidden" name="playerId" value="@playerId" />
+                            <button type="submit" class="btn btn-sm btn-warning">Unequip</button>
+                        </form>
+                        <form asp-action="RemoveItem" method="post" class="d-inline">
+                            <input type="hidden" name="playerId" value="@playerId" />
+                            <input type="hidden" name="slotNumber" value="@weaponSlot.SlotNumber" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Slot 10: Armor -->
+        <div class="col-md-6">
+            <div class="card h-100 border-success">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <strong>Armor Slot</strong>
+                    <span class="badge bg-success">Slot @armorSlot.SlotNumber</span>
+                </div>
+                <div class="card-body">
+                    @if (armorSlot.IsEmpty)
+                    {
+                        <p class="text-muted mb-0">No armor equipped.</p>
+                    }
+                    else
+                    {
+                        <h5 class="card-title">@armorSlot.ItemName</h5>
+                        @if (!string.IsNullOrEmpty(armorSlot.Description))
+                        {
+                            <p class="card-text small text-muted mb-0">@armorSlot.Description</p>
+                        }
+                    }
+                </div>
+                @if (!armorSlot.IsEmpty)
+                {
+                    <div class="card-footer d-flex gap-2">
+                        <form asp-action="UnequipArmor" method="post" class="d-inline">
+                            <input type="hidden" name="playerId" value="@playerId" />
+                            <button type="submit" class="btn btn-sm btn-warning">Unequip</button>
+                        </form>
+                        <form asp-action="RemoveItem" method="post" class="d-inline">
+                            <input type="hidden" name="playerId" value="@playerId" />
+                            <input type="hidden" name="slotNumber" value="@armorSlot.SlotNumber" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Backpack Slots (1..8) -->
+    <h4 class="mb-3">Backpack (Slots 1–8)</h4>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-4 g-3">
         @foreach (var slot in Model)
         {
             <div class="col">
-                <div class="card h-100 @(slot.IsEmpty ? "border-secondary bg-light text-muted" : "border-dark")">
-                    <div class="card-header d-flex justify-content-between align-items-center py-1">
-                        <small class="fw-bold">Slot @slot.SlotNumber</small>
-                        @if (!slot.IsEmpty)
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Slot @slot.SlotNumber</span>
+                        @if (!slot.IsEmpty && !string.IsNullOrEmpty(slot.ItemType))
                         {
-                            <span class="badge bg-secondary">@slot.ItemType</span>
+                            <span class="badge bg-dark">@slot.ItemType</span>
                         }
                     </div>
-
-                    <div class="card-body d-flex flex-column justify-content-between">
+                    <div class="card-body">
                         @if (slot.IsEmpty)
                         {
-                            <div class="text-center my-4">
-                                <em>Empty</em>
-                            </div>
+                            <p class="text-muted fst-italic mb-0">Empty</p>
                         }
                         else
                         {
-                            <div>
-                                <h6 class="card-title mb-1">@slot.ItemName</h6>
-                                @if (!string.IsNullOrEmpty(slot.Description))
-                                {
-                                    <p class="card-text small text-muted">@slot.Description</p>
-                                }
-                            </div>
-
-                            <div class="d-flex flex-wrap gap-1 mt-3">
-                                @if (slot.IsConsumable)
-                                {
-                                    <form asp-action="UseConsumable" method="post">
-                                        <input type="hidden" name="playerId" value="@playerId" />
-                                        <input type="hidden" name="slotNumber" value="@slot.SlotNumber" />
-                                        <button type="submit" class="btn btn-sm btn-success">Consume</button>
-                                    </form>
-                                }
-
-                                @if (slot.IsWeapon)
-                                {
-                                    <form asp-action="EquipWeapon" method="post">
-                                        <input type="hidden" name="playerId" value="@playerId" />
-                                        <input type="hidden" name="weaponId" value="@slot.ItemId" />
-                                        <button type="submit" class="btn btn-sm btn-primary">Equip</button>
-                                    </form>
-                                }
-
-                                @if (slot.IsArmor)
-                                {
-                                    <form asp-action="EquipArmor" method="post">
-                                        <input type="hidden" name="playerId" value="@playerId" />
-                                        <input type="hidden" name="armorId" value="@slot.ItemId" />
-                                        <button type="submit" class="btn btn-sm btn-primary">Equip</button>
-                                    </form>
-                                }
-
-                                <form asp-action="RemoveItem" method="post">
-                                    <input type="hidden" name="playerId" value="@playerId" />
-                                    <input type="hidden" name="slotNumber" value="@slot.SlotNumber" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Drop</button>
-                                </form>
-                            </div>
+                            <h6 class="card-title">@slot.ItemName</h6>
+                            @if (!string.IsNullOrEmpty(slot.Description))
+                            {
+                                <p class="card-text small text-muted mb-0">@slot.Description</p>
+                            }
                         }
                     </div>
+                    @if (!slot.IsEmpty)
+                    {
+                        <div class="card-footer d-flex flex-wrap gap-1">
+                            @if (slot.IsConsumable)
+                            {
+                                <form asp-action="UseConsumable" method="post" class="d-inline">
+                                    <input type="hidden" name="playerId" value="@playerId" />
+                                    <input type="hidden" name="slotNumber" value="@slot.SlotNumber" />
+                                    <button type="submit" class="btn btn-sm btn-primary">Use</button>
+                                </form>
+                            }
+                            else if (slot.IsWeapon)
+                            {
+                                <form asp-action="EquipWeapon" method="post" class="d-inline">
+                                    <input type="hidden" name="playerId" value="@playerId" />
+                                    <input type="hidden" name="weaponId" value="@slot.ItemId" />
+                                    <button type="submit" class="btn btn-sm btn-success">Equip</button>
+                                </form>
+                            }
+                            else if (slot.IsArmor)
+                            {
+                                <form asp-action="EquipArmor" method="post" class="d-inline">
+                                    <input type="hidden" name="playerId" value="@playerId" />
+                                    <input type="hidden" name="armorId" value="@slot.ItemId" />
+                                    <button type="submit" class="btn btn-sm btn-success">Equip</button>
+                                </form>
+                            }
+
+                            <form asp-action="RemoveItem" method="post" class="d-inline">
+                                <input type="hidden" name="playerId" value="@playerId" />
+                                <input type="hidden" name="slotNumber" value="@slot.SlotNumber" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                            </form>
+                        </div>
+                    }
                 </div>
             </div>
         }
