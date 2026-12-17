@@ -2,9 +2,12 @@
 @{
     ViewData["Title"] = Model.Title;
     var chances = ViewBag.Chances as List<int?>;
-
     var winChances = ViewBag.WinChances as List<int?>;
 
+    var hasPendingCombat = TempData["PendingCombatChoiceIndex"] != null && TempData["PendingCombatNextNodeId"] != null;
+    var pendingIndex = hasPendingCombat ? Convert.ToInt32(TempData["PendingCombatChoiceIndex"]) : 0;
+    var pendingNextNodeId = TempData["PendingCombatNextNodeId"]?.ToString() ?? "";
+    var pendingChoiceText = TempData["PendingCombatChoiceText"]?.ToString() ?? "Combat Encounter";
 }
 
 <h1>@Model.Title</h1>
@@ -21,13 +24,39 @@
     </div>
 </div>
 
-
 @if (TempData["RollPassed"] != null)
 {
     bool isSuccess = Convert.ToBoolean(TempData["RollPassed"]);
 
     <div class="alert @(isSuccess ? "alert-success" : "alert-danger") fw-bold">
         &lt;@(isSuccess ? "SUCCESS" : "FAIL")&gt;
+    </div>
+}
+
+@if (hasPendingCombat)
+{
+    <div class="card border-warning mb-3">
+        <div class="card-header bg-warning text-dark">
+            <strong>Pre-Fight Roll Decision</strong>
+        </div>
+        <div class="card-body">
+            <p class="mb-2"><strong>Action:</strong> @pendingChoiceText</p>
+            <p class="small text-muted mb-3">
+                Choose whether to lock in a steady base roll of <strong>10</strong> or roll a <strong>d20 (1–20)</strong> before combat begins.
+            </p>
+            <form asp-controller="Story" asp-action="ResolveCombat" method="post" class="d-flex flex-wrap gap-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="choiceIndex" value="@pendingIndex" />
+                <input type="hidden" name="nextNodeId" value="@pendingNextNodeId" />
+
+                <button type="submit" name="rollDice" value="false" class="btn btn-secondary">
+                    Keep Base (10) &amp; Fight
+                </button>
+                <button type="submit" name="rollDice" value="true" class="btn btn-danger">
+                    Roll d20 &amp; Fight
+                </button>
+            </form>
+        </div>
     </div>
 }
 
@@ -38,18 +67,20 @@
     <div id="combat-box" class="border rounded p-3 mb-3 bg-dark text-light">
         <h4 class="mb-2">Combat</h4>
 
-        @*----- added: pre-fight roll readout -----*@
         @if (TempData["CombatRoll"] != null)
         {
             <p class="small text-warning mb-2">
-                Pre-fight d20 roll: <strong>@TempData["CombatRoll"]</strong>
+                @if (TempData["CombatRollMode"] != null)
+                {
+                    <span>[@TempData["CombatRollMode"]] </span>
+                }
+                Pre-fight roll: <strong>@TempData["CombatRoll"]</strong>
                 @if (TempData["CombatMultiplier"] != null)
                 {
                     <span> (@TempData["CombatMultiplier"]x)</span>
                 }
             </p>
         }
-        @*-----------------------------------------*@
 
         <!-- Live HP readout -->
         <div class="d-flex justify-content-between mb-2">
@@ -136,16 +167,14 @@
 
 <p>@Model.NarrativeText</p>
 
-@if (Model.Choices.Count > 0)
+@if (!hasPendingCombat && Model.Choices.Count > 0)
 {
     <h2>Choose what happens next</h2>
     @for (int i = 0; i < Model.Choices.Count; i++)
     {
         var choice = Model.Choices[i];
         int? chance = (chances != null && i < chances.Count) ? chances[i] : null;
-
         int? winChance = (winChances != null && i < winChances.Count) ? winChances[i] : null;
-
 
         <form asp-controller="Story" asp-action="Choose" method="post" class="mb-2">
             @Html.AntiForgeryToken()
@@ -157,17 +186,15 @@
                 {
                     <span> (@choice.RollStat!.ToUpper() @chance.Value%)</span>
                 }
-
                 @if (winChance.HasValue)
                 {
                     <span> (Win @winChance.Value%)</span>
                 }
-
             </button>
         </form>
     }
 }
-else
+else if (!hasPendingCombat)
 {
     <p>This story has reached its ending.</p>
 }
