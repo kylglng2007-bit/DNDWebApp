@@ -24,6 +24,7 @@ namespace DNDWebApp
             builder.Services.AddScoped<StatScalingService>();
             builder.Services.AddScoped<InventoryService>();
             builder.Services.AddScoped<PlayerService>();
+            builder.Services.AddScoped<RngService>();
 
 
             builder.Services.AddDbContext<DnDContext>(options =>

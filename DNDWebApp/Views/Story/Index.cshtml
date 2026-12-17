@@ -1,18 +1,41 @@
 @model DNDWebApp.Models.StoryModels.StoryNode
 @{
     ViewData["Title"] = Model.Title;
+    var chances = ViewBag.Chances as List<int?>;
 }
 
 <h1>@Model.Title</h1>
+
+@if (TempData["RollPassed"] != null)
+{
+    bool isSuccess = Convert.ToBoolean(TempData["RollPassed"]);
+
+    <div class="alert @(isSuccess ? "alert-success" : "alert-danger") fw-bold">
+        &lt;@(isSuccess ? "SUCCESS" : "FAIL")&gt;
+    </div>
+}
+
 <p>@Model.NarrativeText</p>
+
 @if (Model.Choices.Count > 0)
 {
     <h2>Choose what happens next</h2>
-    @foreach (var choice in Model.Choices)
+    @for (int i = 0; i < Model.Choices.Count; i++)
     {
+        var choice = Model.Choices[i];
+        int? chance = (chances != null && i < chances.Count) ? chances[i] : null;
+
         <form asp-controller="Story" asp-action="Choose" method="post" class="mb-2">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="choiceIndex" value="@i" />
             <input type="hidden" name="nextNodeId" value="@choice.NextNodeId" />
-            <button type="submit" class="btn btn-outline-primary">@choice.Text</button>
+            <button type="submit" class="btn btn-outline-primary">
+                @choice.Text
+                @if (chance.HasValue)
+                {
+                    <span> (@choice.RollStat!.ToUpper() @chance.Value%)</span>
+                }
+            </button>
         </form>
     }
 }
@@ -20,4 +43,5 @@ else
 {
     <p>This story has reached its ending.</p>
 }
+
 <p><a asp-action="Dashboard">Your stories</a></p>

@@ -50,6 +50,7 @@ namespace DNDWebApp.Models.CombatModels
             EvasionRate = evasionRate;
             AttackSpeed = attackSpeed;
             NextAttackTime = CooldownSeconds;
+            CritRate = critRate;
             Defense = defense;
             Str = str;
             Dex = dex;

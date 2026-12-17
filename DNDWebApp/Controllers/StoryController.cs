@@ -1,12 +1,13 @@
 using DNDWebApp.Data;
+using DNDWebApp.Data.DataBase;
 using DNDWebApp.Models;
-using DNDWebApp.Services;
 using DNDWebApp.Models.StoryModels;
+using DNDWebApp.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+
 
 namespace DNDWebApp.Controllers;
 
@@ -15,17 +16,44 @@ public sealed class StoryController : Controller
 {
     private readonly StoryService _storyService;
     private readonly ApplicationDbContext _db;
+    private readonly DnDContext _dnd;
+    private readonly CombatService _combatService;
+    private readonly InventoryService _inventoryService;
+    private readonly RngService _rngService;
 
-    public StoryController(StoryService storyService, ApplicationDbContext db)
+    public StoryController(
+            StoryService storyService,
+            ApplicationDbContext db,
+            DnDContext dnd,
+            CombatService combatService,
+            InventoryService inventoryService,
+            RngService rngService)
+
     {
         _storyService = storyService;
         _db = db;
+        _dnd = dnd;
+        _combatService = combatService;
+        _inventoryService = inventoryService;
+        _rngService = rngService;
+    }
+
+    private string GetActiveUserId(string? overrideUserId = null)
+    {
+        if (!string.IsNullOrWhiteSpace(overrideUserId))
+            return overrideUserId;
+
+        var claimUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!string.IsNullOrWhiteSpace(claimUserId))
+            return claimUserId;
+
+        return "10001";
     }
 
     [HttpGet]
     public async Task<IActionResult> Dashboard()
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var userId = GetActiveUserId();
         var progress = await _db.StoryProgress.SingleOrDefaultAsync(item => item.UserId == userId);
         var nodes = _storyService.LoadStory();
         var savedNode = progress is null ? null : nodes.FirstOrDefault(node => node.Id == progress.CurrentNodeId);
@@ -54,7 +82,7 @@ public sealed class StoryController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Resume()
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var userId = GetActiveUserId();
         var progress = await _db.StoryProgress.SingleOrDefaultAsync(item => item.UserId == userId);
         if (progress is null || !_storyService.LoadStory().Any(node => node.Id == progress.CurrentNodeId))
             return RedirectToAction(nameof(Dashboard));
@@ -63,9 +91,10 @@ public sealed class StoryController : Controller
     }
 
     [HttpGet]
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var userId = GetActiveUserId();
         var progress = await _db.StoryProgress.SingleOrDefaultAsync(item => item.UserId == userId);
         if (progress is null)
             return RedirectToAction(nameof(Dashboard));
@@ -74,22 +103,121 @@ public sealed class StoryController : Controller
         if (currentNode is null)
             return RedirectToAction(nameof(Dashboard));
 
+        // -----------------------------------------
+        var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
+        var chances = new List<int?>();
+
+        foreach (var choice in currentNode.Choices)
+        {
+            if (player != null && !string.IsNullOrWhiteSpace(choice.RollStat))
+            {
+                int statValue = 0;
+                string name = choice.RollStat.ToLower();
+
+                if (name == "str") statValue = player.Str;
+                else if (name == "dex") statValue = player.Dex;
+                else if (name == "int") statValue = player.Int;
+                else if (name == "con") statValue = player.Con;
+
+                chances.Add(_rngService.GetSuccessChance(statValue, choice.BaseChance, choice.Difficulty));
+            }
+            else
+            {
+                chances.Add(null); // no roll for this button
+            }
+        }
+
+        ViewBag.Chances = chances;
+        // -----------------------------------------
+
         return View(currentNode);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Choose(string nextNodeId)
+
+    public async Task<IActionResult> Choose(int choiceIndex, string nextNodeId)
+
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var userId = GetActiveUserId();
         var progress = await _db.StoryProgress.SingleOrDefaultAsync(item => item.UserId == userId);
         var nodes = _storyService.LoadStory();
         var currentNode = progress is null ? null : nodes.FirstOrDefault(node => node.Id == progress.CurrentNodeId);
 
-        // Only accept a transition offered by the currently saved scene.
-        if (currentNode is null || !currentNode.Choices.Any(choice => choice.NextNodeId == nextNodeId) ||
-            !nodes.Any(node => node.Id == nextNodeId))
+        // Validate the exact choice button the player clicked using choiceIndex
+        if (currentNode is null || choiceIndex < 0 || choiceIndex >= currentNode.Choices.Count)
             return BadRequest("That story choice is not valid.");
+
+        var chosenChoice = currentNode.Choices[choiceIndex];
+        if (chosenChoice.NextNodeId != nextNodeId || !nodes.Any(node => node.Id == nextNodeId))
+            return BadRequest("That story choice is not valid.");
+
+        // Load the player and apply stat rolls, HP/Gold changes, items, and combat
+        var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
+        if (player != null)
+        {
+            int hpChangeToApply = chosenChoice.HpChange;
+
+            // 1. Run stat check if this choice has RollStat set (e.g., "dex")
+            if (!string.IsNullOrWhiteSpace(chosenChoice.RollStat))
+            {
+                ChoiceCheckResult check = _rngService.RollChoiceCheck(
+                    player,
+                    chosenChoice.RollStat,
+                    chosenChoice.BaseChance,
+                    chosenChoice.Difficulty
+                );
+
+                // -----------------------------------------        
+                TempData["RollPassed"] = check.Passed;
+                // -----------------------------------------
+
+
+                if (check.Passed)
+                {
+                    hpChangeToApply = chosenChoice.HpChange;
+                }
+                else
+                {
+                    hpChangeToApply = chosenChoice.FailHpChange;
+                }
+            }
+
+            // 2. Apply HP and Gold changes
+            if (hpChangeToApply != 0)
+                player.CurrentHp = Math.Clamp(player.CurrentHp + hpChangeToApply, 0, player.MaxHp);
+
+            if (chosenChoice.GoldChange != 0)
+                player.Gold = Math.Max(0, player.Gold + chosenChoice.GoldChange);
+
+            await _dnd.SaveChangesAsync();
+
+            // 3. Grant item if specified
+            if (!string.IsNullOrWhiteSpace(chosenChoice.GrantItemId) && !string.IsNullOrWhiteSpace(chosenChoice.ItemType))
+            {
+                _inventoryService.AddToInventory(
+                    userId,
+                    chosenChoice.GrantItemId,
+                    isWeapon: chosenChoice.ItemType.Equals("Weapon", StringComparison.OrdinalIgnoreCase),
+                    isArmor: chosenChoice.ItemType.Equals("Armor", StringComparison.OrdinalIgnoreCase),
+                    isConsumable: chosenChoice.ItemType.Equals("Consumable", StringComparison.OrdinalIgnoreCase)
+                );
+            }
+
+            // 4. Trigger combat if specified
+            if (!string.IsNullOrWhiteSpace(chosenChoice.EnemyId))
+            {
+                var enemy = _combatService.GetEnemyById(chosenChoice.EnemyId);
+                if (enemy != null)
+                {
+                    var playerCombatant = _combatService.ToCombatant(player);
+                    var enemyCombatant = _combatService.ToCombatant(enemy);
+                    var combatResult = _combatService.SimulateCombat(playerCombatant, enemyCombatant);
+
+                    TempData["CombatResultJson"] = System.Text.Json.JsonSerializer.Serialize(combatResult);
+                }
+            }
+        }
 
         progress!.CurrentNodeId = nextNodeId;
         progress.UpdatedAtUtc = DateTime.UtcNow;
@@ -102,7 +230,7 @@ public sealed class StoryController : Controller
 
     private async Task SaveProgressAsync(string nodeId)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var userId = GetActiveUserId();
         var progress = await _db.StoryProgress.SingleOrDefaultAsync(item => item.UserId == userId);
         if (progress is null)
         {

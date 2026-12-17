@@ -53,8 +53,8 @@ namespace DNDWebApp.Services
                 AttackSpeed = 1,
                 CombatHp = 100,
                 Defense = 10,
-                EvasionRate = 10,
-                CritRate = 20,
+                EvasionRate = .10,
+                CritRate = .20,
 
             };
 

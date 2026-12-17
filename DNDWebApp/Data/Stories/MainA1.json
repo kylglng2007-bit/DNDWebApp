@@ -1,17 +1,123 @@
 [
   {
-    "Id": "mainA1_gate",
-    "Title": "The Watchtower Gate",
-    "NarrativeText": "Iron gates groan open before a stone watchtower overlooking the sunken road. Two guards check manifest scrolls while a messenger waits beside a winded horse.",
-    "Choices": [
+    "id": "act1-01-reawakening",
+    "title": "Reawakening",
+    "narrativeText": "Your home was attacked. You wake up in a camp with others who survived the initial ambush. You need to go for a supply run and search discreetly while avoiding cultist patrols.",
+    "choices": [
       {
-        "Text": "Show your guild seal and enter the courtyard",
-        "NextNodeId": "mainA2_courtyard"
-      },
-      {
-        "Text": "Speak with the messenger near the horse",
-        "NextNodeId": "mainA3_messenger"
+        "text": "Go for a supply run",
+        "nextNodeId": "act1-02-basic-weapons"
       }
     ]
+  },
+  {
+    "id": "act1-02-basic-weapons",
+    "title": "Basic Weapons",
+    "narrativeText": "You go out to find supplies. Which abandoned shop do you check?",
+    "choices": [
+      {
+        "text": "Blacksmith (Take Rusty Sword)",
+        "nextNodeId": "act1-03-dex-check",
+        "grantItemId": "rusty-sword-1",
+        "itemType": "Weapon"
+      },
+      {
+        "text": "Magic Shop (Take Tome of Clear Thought)",
+        "nextNodeId": "act1-03-dex-check",
+        "grantItemId": "tome-of-clear-thought-1",
+        "itemType": "Consumable"
+      },
+      {
+        "text": "General Store (Take Small Health Potion)",
+        "nextNodeId": "act1-03-dex-check",
+        "grantItemId": "small-health-potion-1",
+        "itemType": "Consumable"
+      }
+    ]
+  },
+  {
+    "id": "act1-03-dex-check",
+    "title": "Wolf on the Road",
+    "narrativeText": "On the way back you hear a wolf running towards you! (SUCCESS = No dmg, FAIL = -1 HP)",
+    "choices": [
+      {
+        "text": "Try to dodge the wolf",
+        "nextNodeId": "act1-04-cultist-attack",
+        "rollStat": "dex",
+        "baseChance": 40,
+        "difficulty": 1,
+        "failHpChange": -1
+      },
+      {
+        "text": "Stand your ground and fight!",
+        "nextNodeId": "act1-04-cultist-attack",
+        "enemyId": "goblin-1"
+      }
+    ]
+  },
+  {
+    "id": "act1-04-cultist-attack",
+    "title": "Cultist Attack",
+    "narrativeText": "You hear cultists talking about a survivor's camp they found—and their current attack on it.",
+    "choices": [
+      {
+        "text": "Go back to the camp",
+        "nextNodeId": "act1-05a-camp-empty"
+      },
+      {
+        "text": "Escape on your own",
+        "nextNodeId": "act1-05b-escape-alone"
+      }
+    ]
+  },
+  {
+    "id": "act1-05a-camp-empty",
+    "title": "The Empty Camp",
+    "narrativeText": "You find the camp empty, filled with dead bodies. You were too late.",
+    "choices": [
+      {
+        "text": "Bury them",
+        "nextNodeId": "act1-06-cry-for-help"
+      },
+      {
+        "text": "Take their belongings",
+        "nextNodeId": "act1-06-cry-for-help",
+        "goldChange": 15
+      }
+    ]
+  },
+  {
+    "id": "act1-05b-escape-alone",
+    "title": "Escape on Your Own",
+    "narrativeText": "You decide not to risk going back and slip away through the shadows toward the border.",
+    "choices": [
+      {
+        "text": "Keep moving",
+        "nextNodeId": "act1-06-cry-for-help"
+      }
+    ]
+  },
+  {
+    "id": "act1-06-cry-for-help",
+    "title": "Cry for Help",
+    "narrativeText": "You hear a desperate cry for help ahead.",
+    "choices": [
+      {
+        "text": "Help them",
+        "nextNodeId": "act1-07-escape-kingdom",
+        "grantItemId": "small-health-potion-1",
+        "itemType": "Consumable"
+      },
+      {
+        "text": "Abandon them",
+        "nextNodeId": "act1-07-escape-kingdom"
+      }
+    ]
+  },
+  {
+    "id": "act1-07-escape-kingdom",
+    "title": "Successfully Escaped the Kingdom",
+    "narrativeText": "You made it out of the falling kingdom.",
+    "choices": []
   }
 ]

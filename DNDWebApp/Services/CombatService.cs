@@ -9,13 +9,9 @@ namespace DNDWebApp.Services
 {
     public class CombatService // JOB IS TO SIMULATE COMBAT
     {
-        private readonly DnDContext? _context;
+        private readonly DnDContext _context;
         private readonly StatScalingService _statScalingService;
         private readonly Random _rng = new();
-
-        public CombatService()
-        {
-        }
 
         public CombatService(DnDContext context, StatScalingService statScalingService)
         {
