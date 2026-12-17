@@ -53,29 +53,33 @@ namespace DNDWebApp.Migrations
             modelBuilder.Entity("DNDWebApp.Models.BaseModels.Inventories", b =>
                 {
                     b.Property<int>("UserId")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserId"));
-
-                    b.Property<string>("ArmorId")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ConsumableId")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("RandomItemId")
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("SlotNumber")
                         .HasColumnType("int");
 
-                    b.Property<string>("WeaponId")
+                    b.Property<bool>("IsArmor")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsConsumable")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRandomItem")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsWeapon")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ItemId")
+                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.HasKey("UserId");
+                    b.HasKey("UserId", "SlotNumber");
 
-                    b.ToTable("Inventory");
+                    b.ToTable("Inventory", t =>
+                        {
+                            t.HasCheckConstraint("CK_Inventories_SlotNumber_Range", "[SlotNumber] >= 1 AND [SlotNumber] <= 8");
+                        });
                 });
 
             modelBuilder.Entity("DNDWebApp.Models.BaseModels.Players", b =>

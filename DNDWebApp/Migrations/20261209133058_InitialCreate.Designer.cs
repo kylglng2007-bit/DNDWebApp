@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace DNDWebApp.Migrations
 {
     [DbContext(typeof(DnDContext))]
-    [Migration("20261207061618_PlayerStatsToFloat")]
-    partial class PlayerStatsToFloat
+    [Migration("20261209133058_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -23,6 +23,67 @@ namespace DNDWebApp.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("DNDWebApp.Models.BaseModels.Consumables", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("ConBuff")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DexBuff")
+                        .HasColumnType("int");
+
+                    b.Property<int>("HealAmount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IntBuff")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("StrBuff")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Consumable");
+                });
+
+            modelBuilder.Entity("DNDWebApp.Models.BaseModels.Inventories", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SlotNumber")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsArmor")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsConsumable")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRandomItem")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsWeapon")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ItemId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("UserId", "SlotNumber");
+
+                    b.ToTable("Inventory", t =>
+                        {
+                            t.HasCheckConstraint("CK_Inventories_SlotNumber_Range", "[SlotNumber] >= 1 AND [SlotNumber] <= 8");
+                        });
+                });
 
             modelBuilder.Entity("DNDWebApp.Models.BaseModels.Players", b =>
                 {
@@ -55,6 +116,12 @@ namespace DNDWebApp.Migrations
 
                     b.Property<int>("Dex")
                         .HasColumnType("int");
+
+                    b.Property<string>("EquippedArmorId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EquippedWeaponId")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<double>("EvasionRate")
                         .HasColumnType("float");
@@ -91,24 +158,27 @@ namespace DNDWebApp.Migrations
                     b.Property<double>("BaseHpAdd")
                         .HasColumnType("float");
 
-                    b.Property<double>("ConMult")
-                        .HasColumnType("float");
-
-                    b.Property<double>("DexMult")
-                        .HasColumnType("float");
-
                     b.Property<double>("EvasionRate")
                         .HasColumnType("float");
 
-                    b.Property<double>("IntMult")
-                        .HasColumnType("float");
+                    b.Property<bool>("IsConMult")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDexMult")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDualScaled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsIntMult")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsStrMult")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<double>("StrMult")
-                        .HasColumnType("float");
 
                     b.Property<string>("Tier")
                         .IsRequired()
@@ -172,21 +242,24 @@ namespace DNDWebApp.Migrations
                     b.Property<double>("BaseAtkSpd")
                         .HasColumnType("float");
 
-                    b.Property<double>("ConMult")
-                        .HasColumnType("float");
+                    b.Property<bool>("IsConMult")
+                        .HasColumnType("bit");
 
-                    b.Property<double>("DexMult")
-                        .HasColumnType("float");
+                    b.Property<bool>("IsDexMult")
+                        .HasColumnType("bit");
 
-                    b.Property<double>("IntMult")
-                        .HasColumnType("float");
+                    b.Property<bool>("IsDualScaled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsIntMult")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsStrMult")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<double>("StrMult")
-                        .HasColumnType("float");
 
                     b.Property<string>("Tier")
                         .IsRequired()

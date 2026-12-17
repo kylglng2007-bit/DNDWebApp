@@ -1,6 +1,7 @@
 ﻿using DNDWebApp.Data.DataBase;
 using DNDWebApp.Models.BaseModels;
 using DNDWebApp.Models.CombatModels;
+using Microsoft.EntityFrameworkCore;
 
 namespace DNDWebApp.Services
 {
@@ -80,7 +81,17 @@ namespace DNDWebApp.Services
             }
         }
 
-        
+        // INVENTORY MANAGEMENT
+
+        public void AddToInventory(int playerId, int itemSlot, int itemId)
+        {
+            var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
+
+            
+            
+        }
+
+
 
     }
 }

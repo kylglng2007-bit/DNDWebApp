@@ -4,10 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DNDWebApp.Data.DataBase
 {
-    
     public class DnDContext : DbContext
     {
-
         public DnDContext(DbContextOptions<DnDContext> options) : base(options)
         {
         }
@@ -19,7 +17,18 @@ namespace DNDWebApp.Data.DataBase
         public DbSet<Consumables> Consumable { get; set; }
         public DbSet<Inventories> Inventory { get; set; }
 
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
 
+            modelBuilder.Entity<Inventories>(entity =>
+            {
+                entity.HasKey(i => new { i.UserId, i.SlotNumber });
 
+                entity.ToTable(t => t.HasCheckConstraint(
+                    "CK_Inventories_SlotNumber_Range",
+                    "[SlotNumber] >= 1 AND [SlotNumber] <= 8"));
+            });
+        }
     }
 }
