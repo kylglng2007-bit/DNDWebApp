@@ -1,21 +1,83 @@
 @model StoryDashboardViewModel
 @{
-    ViewData["Title"] = "Your stories";
+    ViewData["Title"] = "Choose Your Path";
+    var savedAt = Model.UpdatedAtUtc;
 }
-<h1>Your stories</h1>
-<p>Start a new adventure or continue where you left off.</p>
-<form asp-action="NewStory" method="post" class="mb-3">
-    <button type="submit" class="btn btn-primary">Start a new story</button>
-</form>
-@if (Model.HasSavedProgress)
-{
-    <p>Saved scene: <strong>@Model.CurrentNodeTitle</strong></p>
-    <p>Last saved: <time datetime="@Model.UpdatedAtUtc?.ToString("O")">@Model.UpdatedAtUtc?.ToLocalTime().ToString("g")</time></p>
-    <form asp-action="Resume" method="post">
-        <button type="submit" class="btn btn-outline-primary">Continue story</button>
-    </form>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/story-dashboard.css" asp-append-version="true" />
 }
-else
-{
-    <p>You don't have a saved story yet.</p>
-}
+
+<div class="story-dashboard">
+    <section class="story-select-card" aria-labelledby="story-dashboard-title">
+        <header class="story-select-heading">
+            <div class="story-select-meta">
+                <span class="story-select-label"><span class="story-select-indicator" aria-hidden="true"></span>Campaign Select</span>
+                <span class="story-autosave-label">Auto-save enabled</span>
+            </div>
+            <h1 id="story-dashboard-title">Choose Your Path</h1>
+            <p>Start a new chronicle or open your saved game to resume a previous run.</p>
+        </header>
+
+        <div class="story-action-grid">
+            <form asp-action="NewStory" method="post" class="story-action-form">
+                <button type="submit" class="story-action-card story-action-card-new">
+                    <span class="story-action-icon" aria-hidden="true">
+                        <svg viewBox="0 0 16 16" shape-rendering="crispEdges" focusable="false">
+                            <path d="M2 2h12v2H2zm0 10h12v2H2zM2 4h2v8H2zm10 0h2v8h-2zM7 5h2v6H7zM5 7h6v2H5z" />
+                        </svg>
+                    </span>
+                    <span class="story-action-copy">
+                        <span class="story-action-title">New Story</span>
+                        <span class="story-action-description">Creates a fresh campaign save and opens the main adventure.</span>
+                    </span>
+                </button>
+            </form>
+
+            @if (Model.HasSavedProgress)
+            {
+                <form asp-action="Resume" method="post" class="story-action-form">
+                    <button type="submit" class="story-action-card story-action-card-continue">
+                        <span class="story-action-topline">
+                            <span class="story-action-icon story-action-icon-continue" aria-hidden="true">
+                                <svg viewBox="0 0 16 16" shape-rendering="crispEdges" focusable="false">
+                                    <path d="M1 3h5v2H1zm0 2h12v2H1zm0 2h2v6H1zm2 0h10v5H3zm10 0h2v6h-2zM2 12h12v2H2z" />
+                                </svg>
+                            </span>
+                            <span class="story-save-details">
+                                <span><span>Saved scene</span><strong>@Model.CurrentNodeTitle</strong></span>
+                                <span><span>Last saved</span><time datetime="@(savedAt?.ToString("O"))">@(savedAt?.ToLocalTime().ToString("g"))</time></span>
+                            </span>
+                        </span>
+                        <span class="story-action-copy">
+                            <span class="story-action-title">Continue Story</span>
+                            <span class="story-action-description">Pick up where you left off in your saved adventure.</span>
+                        </span>
+                    </button>
+                </form>
+            }
+            else
+            {
+                <div class="story-action-form">
+                    <button type="button" class="story-action-card story-action-card-disabled" disabled aria-disabled="true">
+                        <span class="story-action-topline">
+                            <span class="story-action-icon story-action-icon-continue" aria-hidden="true">
+                                <svg viewBox="0 0 16 16" shape-rendering="crispEdges" focusable="false">
+                                    <path d="M1 3h5v2H1zm0 2h12v2H1zm0 2h2v6H1zm2 0h10v5H3zm10 0h2v6h-2zM2 12h12v2H2z" />
+                                </svg>
+                            </span>
+                            <span class="story-save-details">
+                                <span><span>Saved scene</span><strong>None</strong></span>
+                                <span><span>Last saved</span><strong>—</strong></span>
+                            </span>
+                        </span>
+                        <span class="story-action-copy">
+                            <span class="story-action-title">Continue Story</span>
+                            <span class="story-action-description">No saved game yet. Start a new story to begin your first campaign.</span>
+                        </span>
+                    </button>
+                </div>
+            }
+        </div>
+    </section>
+</div>
