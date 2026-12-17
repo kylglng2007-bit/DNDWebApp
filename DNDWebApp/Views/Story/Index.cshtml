@@ -1,13 +1,24 @@
-﻿@model DNDWebApp.Models.StoryModels.StoryNode
+@model DNDWebApp.Models.StoryNode
+@{
+    ViewData["Title"] = Model.Title;
+}
+@model DNDWebApp.Models.StoryModels.StoryNode
 
 <h1>@Model.Title</h1>
 <p>@Model.NarrativeText</p>
-
-@foreach (var choice in Model.Choices)
+@if (Model.Choices.Count > 0)
 {
-    <div>
-        <a asp-controller="Story" asp-action="Index" asp-route-nodeId="@choice.NextNodeId">
-            @choice.Text
-        </a>
-    </div>
+    <h2>Choose what happens next</h2>
+    @foreach (var choice in Model.Choices)
+    {
+        <form asp-controller="Story" asp-action="Choose" method="post" class="mb-2">
+            <input type="hidden" name="nextNodeId" value="@choice.NextNodeId" />
+            <button type="submit" class="btn btn-outline-primary">@choice.Text</button>
+        </form>
+    }
 }
+else
+{
+    <p>This story has reached its ending.</p>
+}
+<p><a asp-action="Dashboard">Your stories</a></p>

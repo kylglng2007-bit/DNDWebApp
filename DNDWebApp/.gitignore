@@ -1,0 +1,11 @@
+# Visual Studio temporary files, build results, and user-specific files
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+
+# Local secrets and environment configuration
+.env
+.env.*
+!.env.example
