@@ -1,5 +1,7 @@
 using DNDWebApp.Data;
+using DNDWebApp.Data.DataBase;
 using DNDWebApp.Models;
+using DNDWebApp.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -13,15 +15,18 @@ public sealed class AccountController : Controller
     private readonly UserManager<IdentityUser> _userManager;
     private readonly SignInManager<IdentityUser> _signInManager;
     private readonly ApplicationDbContext _db;
+    private readonly PlayerService _playService;
+
 
     public AccountController(
         UserManager<IdentityUser> userManager,
         SignInManager<IdentityUser> signInManager,
-        ApplicationDbContext db)
+        ApplicationDbContext db, DnDContext _context, PlayerService playService)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _db = db;
+        _playService = playService;
     }
 
     [HttpGet]
@@ -57,6 +62,8 @@ public sealed class AccountController : Controller
 
             return View(model);
         }
+
+        await _playService.CreateDefaultPlayerAsync(user.Id, user.UserName);
 
         await _signInManager.SignInAsync(user, isPersistent: false);
         return RedirectToAction("Dashboard", "Story");

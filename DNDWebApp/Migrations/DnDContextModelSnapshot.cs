@@ -52,8 +52,8 @@ namespace DNDWebApp.Migrations
 
             modelBuilder.Entity("DNDWebApp.Models.BaseModels.Inventories", b =>
                 {
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<int>("SlotNumber")
                         .HasColumnType("int");
@@ -84,8 +84,8 @@ namespace DNDWebApp.Migrations
 
             modelBuilder.Entity("DNDWebApp.Models.BaseModels.Players", b =>
                 {
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<double>("AttackPower")
                         .HasColumnType("float");

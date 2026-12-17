@@ -4,7 +4,7 @@ namespace DNDWebApp.Models.BaseModels
 {
     public class Inventories
     {
-        public int UserId { get; set; }
+        public string UserId { get; set; } = string.Empty;
 
         [Range(1, 8)]
         public int SlotNumber { get; set; } // 1 to 8

@@ -15,7 +15,7 @@ namespace DNDWebApp.Services
         }
 
         // EQUIP / UNEQUIP
-        public void EquipWeapon(int playerId, string weaponId)
+        public void EquipWeapon(string playerId, string weaponId)
         {
             var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
             var weapon = _context.Weapon.FirstOrDefault(w => w.Id == weaponId);
@@ -27,7 +27,7 @@ namespace DNDWebApp.Services
             }
         }
 
-        public void UnequipWeapon(int playerId)
+        public void UnequipWeapon(string playerId)
         {
             var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
 
@@ -38,7 +38,7 @@ namespace DNDWebApp.Services
             }
         }
 
-        public void EquipArmor(int playerId, string armorId)
+        public void EquipArmor(string playerId, string armorId)
         {
             var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
             var armor = _context.Armor.FirstOrDefault(a => a.Id == armorId);
@@ -50,7 +50,7 @@ namespace DNDWebApp.Services
             }
         }
 
-        public void UnequipArmor(int playerId)
+        public void UnequipArmor(string playerId)
         {
             var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
 
@@ -62,7 +62,7 @@ namespace DNDWebApp.Services
         }
 
         // USE CONSUMABLE FROM A SPECIFIC SLOT (1..8)
-        public bool UseConsumable(int playerId, int slotNumber, int maxHp)
+        public bool UseConsumable(string playerId, int slotNumber, int maxHp)
         {
             var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
             var slot = _context.Inventory.FirstOrDefault(i => i.UserId == playerId && i.SlotNumber == slotNumber);
@@ -88,7 +88,7 @@ namespace DNDWebApp.Services
 
         // ADD ITEM TO FIRST OPEN SLOT (1..8)
         public bool AddToInventory(
-            int playerId,
+            string playerId,
             string itemId,
             bool isWeapon = false,
             bool isArmor = false,

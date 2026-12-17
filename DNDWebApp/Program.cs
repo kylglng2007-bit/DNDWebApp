@@ -23,6 +23,9 @@ namespace DNDWebApp
             builder.Services.AddScoped<CombatService>();
             builder.Services.AddScoped<StatScalingService>();
             builder.Services.AddScoped<InventoryService>();
+            builder.Services.AddScoped<PlayerService>();
+
+
             builder.Services.AddDbContext<DnDContext>(options =>
             options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
             builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
@@ -100,7 +103,7 @@ namespace DNDWebApp
 
                 var combatService = scope.ServiceProvider.GetRequiredService<CombatService>();
 
-                var dbPlayer = combatService.GetPlayerByUserId(10001);
+                var dbPlayer = combatService.GetPlayerByUserId("10001");
                 var dbEnemy = combatService.GetEnemyById("shadow-stalker-1");
                 System.Diagnostics.Debug.WriteLine($"dbPlayer: {dbPlayer?.Name ?? "NULL"} | dbEnemy: {dbEnemy?.Name ?? "NULL"}");
 

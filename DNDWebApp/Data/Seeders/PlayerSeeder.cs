@@ -13,7 +13,7 @@ namespace DNDWebApp.Data.Seeders
             {
                 new Players
                 {
-                    UserId = 10001,
+                    UserId = "10001",
                     MaxHp = 5,
                     CurrentHp = 5,
                     Name = "Adventurer",

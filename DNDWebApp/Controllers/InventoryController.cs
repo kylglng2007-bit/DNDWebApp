@@ -1,10 +1,13 @@
-﻿using DNDWebApp.Data.DataBase;
+﻿using System.Security.Claims;
+using DNDWebApp.Data.DataBase;
 using DNDWebApp.Models.ViewModels;
 using DNDWebApp.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DNDWebApp.Controllers
 {
+    [Authorize]
     public class InventoryController : Controller
     {
         private readonly DnDContext _context;
@@ -16,17 +19,28 @@ namespace DNDWebApp.Controllers
             _inventoryService = inventoryService;
         }
 
-        public IActionResult Index(int playerId = 1)
+        private string? GetCurrentUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        public IActionResult Index(string? playerId = null)
         {
-            var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
+            var targetPlayerId = playerId ?? GetCurrentUserId();
+
+            if (string.IsNullOrEmpty(targetPlayerId))
+            {
+                TempData["StatusMessage"] = "No logged-in user found.";
+                return View(BuildEmptySlots());
+            }
+
+            var player = _context.Player.FirstOrDefault(p => p.UserId == targetPlayerId);
             if (player == null)
             {
-                TempData["StatusMessage"] = $"Player {playerId} not found. Seed a player first.";
+                TempData["StatusMessage"] = $"Player {targetPlayerId} not found. Seed a player first.";
+                ViewBag.PlayerId = targetPlayerId;
                 return View(BuildEmptySlots());
             }
 
             var rows = _context.Inventory
-                .Where(i => i.UserId == playerId)
+                .Where(i => i.UserId == targetPlayerId)
                 .ToDictionary(i => i.SlotNumber);
 
             var slots = new List<InventorySlotViewModel>();
@@ -40,21 +54,31 @@ namespace DNDWebApp.Controllers
 
                 string itemName = inv.ItemId;
                 string itemType = "Item";
+                string? description = null;
 
                 if (inv.IsConsumable)
                 {
                     itemType = "Consumable";
-                    itemName = _context.Consumable.FirstOrDefault(c => c.Id == inv.ItemId)?.Name ?? inv.ItemId;
+                    var consumable = _context.Consumable.FirstOrDefault(c => c.Id == inv.ItemId);
+                    itemName = consumable?.Name ?? inv.ItemId;
+                    if (consumable != null)
+                        description = $"Heal: {consumable.HealAmount}";
                 }
                 else if (inv.IsWeapon)
                 {
                     itemType = "Weapon";
-                    itemName = _context.Weapon.FirstOrDefault(w => w.Id == inv.ItemId)?.Name ?? inv.ItemId;
+                    var weapon = _context.Weapon.FirstOrDefault(w => w.Id == inv.ItemId);
+                    itemName = weapon?.Name ?? inv.ItemId;
+                    if (weapon != null)
+                        description = $"ATK: {weapon.BaseAtkDmg} | SPD: {weapon.BaseAtkSpd}";
                 }
                 else if (inv.IsArmor)
                 {
                     itemType = "Armor";
-                    itemName = _context.Armor.FirstOrDefault(a => a.Id == inv.ItemId)?.Name ?? inv.ItemId;
+                    var armor = _context.Armor.FirstOrDefault(a => a.Id == inv.ItemId);
+                    itemName = armor?.Name ?? inv.ItemId;
+                    if (armor != null)
+                        description = $"DEF: {armor.BaseDef} | HP: +{armor.BaseHpAdd}";
                 }
 
                 slots.Add(new InventorySlotViewModel
@@ -66,33 +90,68 @@ namespace DNDWebApp.Controllers
                     ItemType = itemType,
                     IsWeapon = inv.IsWeapon,
                     IsArmor = inv.IsArmor,
-                    IsConsumable = inv.IsConsumable
+                    IsConsumable = inv.IsConsumable,
+                    Description = description
                 });
             }
 
-            ViewBag.PlayerId = playerId;
+            ViewBag.PlayerId = targetPlayerId;
             return View(slots);
         }
 
         [HttpPost]
-        public IActionResult UseConsumable(int playerId, int slotNumber)
+        public IActionResult UseConsumable(string? playerId, int slotNumber)
         {
-            var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
-            if (player == null)
-                return RedirectToAction(nameof(Index), new { playerId });
+            var targetPlayerId = playerId ?? GetCurrentUserId();
+            if (string.IsNullOrEmpty(targetPlayerId))
+                return RedirectToAction(nameof(Index));
 
-            bool used = _inventoryService.UseConsumable(playerId, slotNumber, player.MaxHp);
+            var player = _context.Player.FirstOrDefault(p => p.UserId == targetPlayerId);
+            if (player == null)
+                return RedirectToAction(nameof(Index), new { playerId = targetPlayerId });
+
+            bool used = _inventoryService.UseConsumable(targetPlayerId, slotNumber, player.MaxHp);
             TempData["StatusMessage"] = used
                 ? $"Used item in Slot {slotNumber}."
                 : $"Could not use item in Slot {slotNumber}.";
 
-            return RedirectToAction(nameof(Index), new { playerId });
+            return RedirectToAction(nameof(Index), new { playerId = targetPlayerId });
         }
 
         [HttpPost]
-        public IActionResult RemoveItem(int playerId, int slotNumber)
+        public IActionResult EquipWeapon(string? playerId, string weaponId)
         {
-            var slot = _context.Inventory.FirstOrDefault(i => i.UserId == playerId && i.SlotNumber == slotNumber);
+            var targetPlayerId = playerId ?? GetCurrentUserId();
+            if (string.IsNullOrEmpty(targetPlayerId))
+                return RedirectToAction(nameof(Index));
+
+            _inventoryService.EquipWeapon(targetPlayerId, weaponId);
+            TempData["StatusMessage"] = "Weapon equipped.";
+
+            return RedirectToAction(nameof(Index), new { playerId = targetPlayerId });
+        }
+
+        [HttpPost]
+        public IActionResult EquipArmor(string? playerId, string armorId)
+        {
+            var targetPlayerId = playerId ?? GetCurrentUserId();
+            if (string.IsNullOrEmpty(targetPlayerId))
+                return RedirectToAction(nameof(Index));
+
+            _inventoryService.EquipArmor(targetPlayerId, armorId);
+            TempData["StatusMessage"] = "Armor equipped.";
+
+            return RedirectToAction(nameof(Index), new { playerId = targetPlayerId });
+        }
+
+        [HttpPost]
+        public IActionResult RemoveItem(string? playerId, int slotNumber)
+        {
+            var targetPlayerId = playerId ?? GetCurrentUserId();
+            if (string.IsNullOrEmpty(targetPlayerId))
+                return RedirectToAction(nameof(Index));
+
+            var slot = _context.Inventory.FirstOrDefault(i => i.UserId == targetPlayerId && i.SlotNumber == slotNumber);
             if (slot != null)
             {
                 _context.Inventory.Remove(slot);
@@ -100,7 +159,7 @@ namespace DNDWebApp.Controllers
                 TempData["StatusMessage"] = $"Removed item from Slot {slotNumber}.";
             }
 
-            return RedirectToAction(nameof(Index), new { playerId });
+            return RedirectToAction(nameof(Index), new { playerId = targetPlayerId });
         }
 
         private static List<InventorySlotViewModel> BuildEmptySlots() =>

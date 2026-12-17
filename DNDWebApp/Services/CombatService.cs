@@ -22,7 +22,7 @@ namespace DNDWebApp.Services
             _context = context;
             _statScalingService = statScalingService;
         }
-        public Players? GetPlayerByUserId(int userId)
+        public Players? GetPlayerByUserId(string userId)
         {
             if (_context == null)
                 throw new InvalidOperationException("DnDContext was not provided to CombatService.");

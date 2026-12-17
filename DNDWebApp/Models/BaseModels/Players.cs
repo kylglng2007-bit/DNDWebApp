@@ -10,7 +10,7 @@ namespace DNDWebApp.Models.BaseModels
         [Key]
         [Required]
         [DatabaseGenerated(DatabaseGeneratedOption.None)]
-        public int UserId { get; set; }
+        public string UserId { get; set; } = string.Empty;
 
         // STORY STATS
         public string Name { get; set; } = "Adventurer";
