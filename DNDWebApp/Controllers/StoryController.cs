@@ -232,7 +232,6 @@ public sealed class StoryController : Controller
     [ValidateAntiForgeryToken]
 
     public async Task<IActionResult> Choose(int choiceIndex, string nextNodeId)
-
     {
         var userId = GetActiveUserId();
         var progress = await _db.StoryProgress.SingleOrDefaultAsync(item => item.UserId == userId);
@@ -246,6 +245,11 @@ public sealed class StoryController : Controller
         var chosenChoice = currentNode.Choices[choiceIndex];
         if (chosenChoice.NextNodeId != nextNodeId || !nodes.Any(node => node.Id == nextNodeId))
             return BadRequest("That story choice is not valid.");
+
+        // >>> 1. Declare these outside `if (player != null)` <<<
+        string targetNodeId = nextNodeId;
+        bool? checkPassed = null;
+        bool? combatWon = null;
 
         // Load the player and apply stat rolls, HP/Gold changes, items, and combat
         var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
@@ -263,19 +267,10 @@ public sealed class StoryController : Controller
                     chosenChoice.Difficulty
                 );
 
-                // -----------------------------------------        
+                checkPassed = check.Passed; // >>> 2. Assign checkPassed <<<
                 TempData["RollPassed"] = check.Passed;
-                // -----------------------------------------
 
-
-                if (check.Passed)
-                {
-                    hpChangeToApply = chosenChoice.HpChange;
-                }
-                else
-                {
-                    hpChangeToApply = chosenChoice.FailHpChange;
-                }
+                hpChangeToApply = check.Passed ? chosenChoice.HpChange : chosenChoice.FailHpChange;
             }
 
             // 2. Apply HP and Gold changes
@@ -299,7 +294,6 @@ public sealed class StoryController : Controller
                 );
             }
 
-
             // 4. Trigger combat if specified
             if (!string.IsNullOrWhiteSpace(chosenChoice.EnemyId))
             {
@@ -309,7 +303,6 @@ public sealed class StoryController : Controller
                     var playerCombatant = _combatService.ToCombatant(player);
                     var enemyCombatant = _combatService.ToCombatant(enemy);
 
-                    //----- added: pre-fight d20 roll & multiplier -----
                     int preFightRoll = _rngService.RollDie(20);
                     double combatMultiplier = _rngService.GetCombatMultiplier(preFightRoll);
 
@@ -319,9 +312,9 @@ public sealed class StoryController : Controller
 
                     TempData["CombatRoll"] = preFightRoll;
                     TempData["CombatMultiplier"] = combatMultiplier.ToString("0.##");
-                    //-------------------------------------------------
 
                     var combatResult = _combatService.SimulateCombat(playerCombatant, enemyCombatant);
+                    combatWon = combatResult.PlayerWon; // >>> 3. Assign combatWon <<<
 
                     if (!combatResult.PlayerWon)
                     {
@@ -332,11 +325,24 @@ public sealed class StoryController : Controller
                     TempData["CombatResultJson"] = System.Text.Json.JsonSerializer.Serialize(combatResult);
                 }
             }
+
+            // >>> 4. Resolve branch target <<<
+            bool? outcome = combatWon ?? checkPassed;
+
+            if (outcome == true && !string.IsNullOrWhiteSpace(chosenChoice.WinNextNodeId))
+            {
+                targetNodeId = chosenChoice.WinNextNodeId;
+            }
+            else if (outcome == false && !string.IsNullOrWhiteSpace(chosenChoice.LoseNextNodeId))
+            {
+                targetNodeId = chosenChoice.LoseNextNodeId;
+            }
         }
 
-        progress!.CurrentNodeId = nextNodeId;
-        progress.UpdatedAtUtc = DateTime.UtcNow;
+        // >>> 5. Use targetNodeId when saving progress and redirecting <<<
+        progress!.CurrentNodeId = targetNodeId;
         await _db.SaveChangesAsync();
+
         return RedirectToAction(nameof(Index));
     }
 
