@@ -2,9 +2,9 @@
 @{
     ViewData["Title"] = Model.Title;
     var chances = ViewBag.Chances as List<int?>;
-    //----- added -----
+
     var winChances = ViewBag.WinChances as List<int?>;
-    //-----------------
+
 }
 
 <h1>@Model.Title</h1>
@@ -24,6 +24,19 @@
 
     <div id="combat-box" class="border rounded p-3 mb-3 bg-dark text-light">
         <h4 class="mb-2">Combat</h4>
+
+        @*----- added: pre-fight roll readout -----*@
+        @if (TempData["CombatRoll"] != null)
+        {
+            <p class="small text-warning mb-2">
+                Pre-fight d20 roll: <strong>@TempData["CombatRoll"]</strong>
+                @if (TempData["CombatMultiplier"] != null)
+                {
+                    <span> (@TempData["CombatMultiplier"]x)</span>
+                }
+            </p>
+        }
+        @*-----------------------------------------*@
 
         <!-- Live HP readout -->
         <div class="d-flex justify-content-between mb-2">
@@ -117,9 +130,9 @@
     {
         var choice = Model.Choices[i];
         int? chance = (chances != null && i < chances.Count) ? chances[i] : null;
-        //----- added -----
+
         int? winChance = (winChances != null && i < winChances.Count) ? winChances[i] : null;
-        //-----------------
+
 
         <form asp-controller="Story" asp-action="Choose" method="post" class="mb-2">
             @Html.AntiForgeryToken()
@@ -131,12 +144,12 @@
                 {
                     <span> (@choice.RollStat!.ToUpper() @chance.Value%)</span>
                 }
-                @*----- added -----*@
+
                 @if (winChance.HasValue)
                 {
                     <span> (Win @winChance.Value%)</span>
                 }
-                @*-----------------*@
+
             </button>
         </form>
     }

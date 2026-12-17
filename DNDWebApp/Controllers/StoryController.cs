@@ -216,6 +216,7 @@ public sealed class StoryController : Controller
                 );
             }
 
+
             // 4. Trigger combat if specified
             if (!string.IsNullOrWhiteSpace(chosenChoice.EnemyId))
             {
@@ -224,6 +225,19 @@ public sealed class StoryController : Controller
                 {
                     var playerCombatant = _combatService.ToCombatant(player);
                     var enemyCombatant = _combatService.ToCombatant(enemy);
+
+                    //----- added: pre-fight d20 roll & multiplier -----
+                    int preFightRoll = _rngService.RollDie(20);
+                    double combatMultiplier = _rngService.GetCombatMultiplier(preFightRoll);
+
+                    playerCombatant.AttackPower = Math.Round(playerCombatant.AttackPower * combatMultiplier, 2);
+                    playerCombatant.MaxCombatHp = Math.Round(playerCombatant.MaxCombatHp * combatMultiplier, 2);
+                    playerCombatant.CurrentCombatHp = playerCombatant.MaxCombatHp;
+
+                    TempData["CombatRoll"] = preFightRoll;
+                    TempData["CombatMultiplier"] = combatMultiplier.ToString("0.##");
+                    //-------------------------------------------------
+
                     var combatResult = _combatService.SimulateCombat(playerCombatant, enemyCombatant);
 
                     TempData["CombatResultJson"] = System.Text.Json.JsonSerializer.Serialize(combatResult);
