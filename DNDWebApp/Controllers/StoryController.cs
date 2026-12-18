@@ -39,16 +39,10 @@ public sealed class StoryController : Controller
         _playerService = playerService;
     }
 
-    private string GetActiveUserId(string? overrideUserId = null)
+    private string GetActiveUserId()
     {
-        if (!string.IsNullOrWhiteSpace(overrideUserId))
-            return overrideUserId;
-
-        var claimUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!string.IsNullOrWhiteSpace(claimUserId))
-            return claimUserId;
-
-        return "10001";
+        return User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new InvalidOperationException("The authenticated user is missing its identifier.");
     }
 
     [HttpGet]
@@ -102,6 +96,7 @@ public sealed class StoryController : Controller
         TempData.Remove("CombatRoll");
         TempData.Remove("CombatRollMode");
         TempData.Remove("CombatMultiplier");
+        TempData.Remove("CombatWinRate");
         TempData.Remove("RollPassed");
 
         return RedirectToAction(nameof(Index));
@@ -179,6 +174,11 @@ public sealed class StoryController : Controller
         ViewBag.ProgressPercent = progressPercent;
 
         var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
+        var pendingEnemyId = TempData["PendingCombatEnemyId"]?.ToString();
+        var pendingEnemy = string.IsNullOrWhiteSpace(pendingEnemyId)
+            ? null
+            : await _dnd.Enemy.FirstOrDefaultAsync(enemy => enemy.Id == pendingEnemyId);
+        var playerCombatant = player is null ? null : _combatService.ToCombatant(player);
         var chances = new List<int?>();
         var winChances = new List<int?>();
 
@@ -215,6 +215,25 @@ public sealed class StoryController : Controller
         ViewBag.WinChances = winChances;
         ViewBag.CurrentHp = player?.CurrentHp ?? 0;
         ViewBag.MaxHp = player?.MaxHp ?? 0;
+        ViewBag.FightPlayerName = player?.Name ?? "Adventurer";
+        ViewBag.FightWeaponId = player?.EquippedWeaponId ?? "unarmed";
+        ViewBag.FightPlayerMaxHp = playerCombatant?.MaxCombatHp ?? player?.MaxHp ?? 1;
+        ViewBag.FightPlayerCurrentHp = playerCombatant?.CurrentCombatHp ?? player?.CurrentHp ?? 1;
+        ViewBag.FightPlayerAttack = playerCombatant?.AttackPower ?? 0;
+        ViewBag.FightEnemyName = pendingEnemy?.Name ?? "Enemy";
+        ViewBag.FightEnemyId = pendingEnemy?.Id ?? string.Empty;
+        var enemyCombatant = pendingEnemy is null ? null : _combatService.ToCombatant(pendingEnemy);
+        ViewBag.FightEnemyMaxHp = enemyCombatant?.MaxCombatHp ?? 1;
+        ViewBag.FightEnemyAttack = enemyCombatant?.AttackPower ?? 0;
+        var pendingChoiceIndex = int.TryParse(TempData["PendingCombatChoiceIndex"]?.ToString(), out var parsedChoiceIndex)
+            ? parsedChoiceIndex
+            : -1;
+        var storedWinRate = TempData["CombatWinRate"];
+        ViewBag.FightWinRate = storedWinRate is not null
+            ? Convert.ToInt32(storedWinRate)
+            : pendingChoiceIndex >= 0 && pendingChoiceIndex < winChances.Count
+                ? winChances[pendingChoiceIndex] ?? 50
+                : 50;
 
         return View(currentNode);
     }
@@ -319,68 +338,76 @@ public sealed class StoryController : Controller
         if (chosenChoice.NextNodeId != nextNodeId || string.IsNullOrWhiteSpace(chosenChoice.EnemyId))
             return BadRequest("That combat choice is not valid.");
 
-        string targetNodeId = nextNodeId;
-        bool? combatWon = null;
-
         var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
-        if (player != null)
+        if (player is null)
+            return BadRequest("No player profile exists for the authenticated user.");
+
+        var enemy = await _dnd.Enemy.FirstOrDefaultAsync(item => item.Id == chosenChoice.EnemyId);
+        if (enemy is null)
+            return BadRequest("The enemy configured for this story encounter was not found.");
+
+        if (chosenChoice.HpChange != 0)
+            player.CurrentHp = Math.Clamp(player.CurrentHp + chosenChoice.HpChange, 0, player.MaxHp);
+
+        if (chosenChoice.GoldChange != 0)
+            player.Gold = Math.Max(0, player.Gold + chosenChoice.GoldChange);
+
+        await _dnd.SaveChangesAsync();
+
+        if (!string.IsNullOrWhiteSpace(chosenChoice.GrantItemId) && !string.IsNullOrWhiteSpace(chosenChoice.ItemType))
         {
-            if (chosenChoice.HpChange != 0)
-                player.CurrentHp = Math.Clamp(player.CurrentHp + chosenChoice.HpChange, 0, player.MaxHp);
+            _inventoryService.AddToInventory(
+                userId,
+                chosenChoice.GrantItemId,
+                isWeapon: chosenChoice.ItemType.Equals("Weapon", StringComparison.OrdinalIgnoreCase),
+                isArmor: chosenChoice.ItemType.Equals("Armor", StringComparison.OrdinalIgnoreCase),
+                isConsumable: chosenChoice.ItemType.Equals("Consumable", StringComparison.OrdinalIgnoreCase)
+            );
+        }
 
-            if (chosenChoice.GoldChange != 0)
-                player.Gold = Math.Max(0, player.Gold + chosenChoice.GoldChange);
+        var playerCombatant = _combatService.ToCombatant(player);
+        var enemyCombatant = _combatService.ToCombatant(enemy);
+        TempData["CombatWinRate"] = _combatService.EstimateWinChance(player, enemy.Id);
+        int preFightRoll = rollDice ? _rngService.RollDie(20) : 10;
+        double combatMultiplier = _rngService.GetCombatMultiplier(preFightRoll);
 
-            await _dnd.SaveChangesAsync();
+        playerCombatant.AttackPower = Math.Round(playerCombatant.AttackPower * combatMultiplier, 2);
+        playerCombatant.MaxCombatHp = Math.Round(playerCombatant.MaxCombatHp * combatMultiplier, 2);
+        playerCombatant.CurrentCombatHp = playerCombatant.MaxCombatHp;
 
-            if (!string.IsNullOrWhiteSpace(chosenChoice.GrantItemId) && !string.IsNullOrWhiteSpace(chosenChoice.ItemType))
-            {
-                _inventoryService.AddToInventory(
-                    userId,
-                    chosenChoice.GrantItemId,
-                    isWeapon: chosenChoice.ItemType.Equals("Weapon", StringComparison.OrdinalIgnoreCase),
-                    isArmor: chosenChoice.ItemType.Equals("Armor", StringComparison.OrdinalIgnoreCase),
-                    isConsumable: chosenChoice.ItemType.Equals("Consumable", StringComparison.OrdinalIgnoreCase)
-                );
-            }
+        TempData["CombatRoll"] = preFightRoll;
+        TempData["CombatRollMode"] = rollDice ? "Rolled d20" : "Base 10";
+        TempData["CombatMultiplier"] = combatMultiplier.ToString("0.##");
 
-            var enemy = _combatService.GetEnemyById(chosenChoice.EnemyId);
-            if (enemy != null)
-            {
-                var playerCombatant = _combatService.ToCombatant(player);
-                var enemyCombatant = _combatService.ToCombatant(enemy);
+        var combatResult = _combatService.SimulateCombat(playerCombatant, enemyCombatant);
+        TempData.Remove("PendingCombatChoiceIndex");
+        TempData.Remove("PendingCombatNextNodeId");
+        TempData.Remove("PendingCombatEnemyId");
+        TempData.Remove("PendingCombatChoiceText");
 
-                int preFightRoll = rollDice ? _rngService.RollDie(20) : 10;
-                double combatMultiplier = _rngService.GetCombatMultiplier(preFightRoll);
+        var remainingHealthRatio = playerCombatant.MaxCombatHp > 0
+            ? combatResult.PlayerFinalHp / playerCombatant.MaxCombatHp
+            : 0;
+        player.CurrentHp = Math.Clamp(
+            (int)Math.Ceiling(remainingHealthRatio * player.MaxHp),
+            0,
+            player.MaxHp);
+        await _dnd.SaveChangesAsync();
 
-                playerCombatant.AttackPower = Math.Round(playerCombatant.AttackPower * combatMultiplier, 2);
-                playerCombatant.MaxCombatHp = Math.Round(playerCombatant.MaxCombatHp * combatMultiplier, 2);
-                playerCombatant.CurrentCombatHp = playerCombatant.MaxCombatHp;
+        TempData["CombatResultJson"] = System.Text.Json.JsonSerializer.Serialize(combatResult);
+        TempData["CombatStoryScene"] = currentNode.Title;
+        TempData["CombatWeaponId"] = player.EquippedWeaponId ?? "unarmed";
+        TempData["CombatEnemyId"] = enemy.Id;
+        TempData["CombatEnemyName"] = enemy.Name;
 
-                TempData["CombatRoll"] = preFightRoll;
-                TempData["CombatRollMode"] = rollDice ? "Rolled d20" : "Base 10";
-                TempData["CombatMultiplier"] = combatMultiplier.ToString("0.##");
-
-                var combatResult = _combatService.SimulateCombat(playerCombatant, enemyCombatant);
-                combatWon = combatResult.PlayerWon;
-
-                if (!combatResult.PlayerWon)
-                {
-                    player.CurrentHp = Math.Clamp(player.CurrentHp - 1, 0, player.MaxHp);
-                    await _dnd.SaveChangesAsync();
-                }
-
-                TempData["CombatResultJson"] = System.Text.Json.JsonSerializer.Serialize(combatResult);
-            }
-
-            if (combatWon == true && !string.IsNullOrWhiteSpace(chosenChoice.WinNextNodeId))
-            {
-                targetNodeId = chosenChoice.WinNextNodeId;
-            }
-            else if (combatWon == false && !string.IsNullOrWhiteSpace(chosenChoice.LoseNextNodeId))
-            {
-                targetNodeId = chosenChoice.LoseNextNodeId;
-            }
+        string targetNodeId = nextNodeId;
+        if (combatResult.PlayerWon && !string.IsNullOrWhiteSpace(chosenChoice.WinNextNodeId))
+        {
+            targetNodeId = chosenChoice.WinNextNodeId;
+        }
+        else if (!combatResult.PlayerWon && !string.IsNullOrWhiteSpace(chosenChoice.LoseNextNodeId))
+        {
+            targetNodeId = chosenChoice.LoseNextNodeId;
         }
 
         progress!.CurrentNodeId = targetNodeId;
