@@ -20,37 +20,91 @@
 }
 
 @section Styles {
-    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&amp;family=Silkscreen:wght@400;700&amp;display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/story-page.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/fight-scene.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/inventory-popup.css" asp-append-version="true" />
 }
 
-<h1>@Model.Title</h1>
+@{
+    var progressPercent = ViewBag.ProgressPercent ?? 0;
+    var storyBackgroundUrl = ViewBag.StoryBackgroundUrl as string;
+    var isPlayerDead = ViewBag.PlayerIsDead is true;
+    var hasSingleContinueChoice = Model.Choices.Count == 1
+        && Model.Choices[0].Text.StartsWith("Continue", StringComparison.OrdinalIgnoreCase);
+}
 
-<p><strong>HP:</strong> @ViewBag.CurrentHp / @ViewBag.MaxHp</p>
-
-<div class="mb-3" style="max-width: 400px;">
-    <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 4px;">
-        <span>Progress (Scene @(ViewBag.CurrentScene ?? 0) / @(ViewBag.TotalScenes ?? 0))</span>
-        <span>@(ViewBag.ProgressPercent ?? 0)%</span>
-    </div>
-    <div style="width: 100%; height: 12px; background-color: #e0e0e0; border-radius: 6px; overflow: hidden;">
-        <div style="width: @(ViewBag.ProgressPercent ?? 0)%; height: 100%; background-color: #2b6cb0; transition: width 0.25s ease;"></div>
-    </div>
-</div>
+<div class="story-play-page">
+    <header class="story-hud">
+        <div class="story-player-bar">
+            <div class="story-player-stats">
+                <div class="story-avatar">
+                    <img src="~/images/icons/MAIN%20FACE.png" alt="@ViewBag.PlayerName" />
+                </div>
+                <div class="story-stat-card story-health-card">
+                    <img src="~/images/icons/Green Orb - player health.png" alt="" aria-hidden="true" />
+                    <span><small>Health</small><strong>@ViewBag.CurrentHp / @ViewBag.MaxHp</strong></span>
+                </div>
+                <div class="story-stat-card">
+                    <img src="~/images/icons/Strength.png" alt="" aria-hidden="true" />
+                    <span><small>STR</small><strong>@(ViewBag.PlayerStrength ?? 0)</strong></span>
+                </div>
+                <div class="story-stat-card">
+                    <img src="~/images/icons/DEXTERITY.png" alt="" aria-hidden="true" />
+                    <span><small>DEX</small><strong>@(ViewBag.PlayerDexterity ?? 0)</strong></span>
+                </div>
+                <div class="story-stat-card">
+                    <img src="~/images/icons/INTELLIGENCE%20.png" alt="" aria-hidden="true" />
+                    <span><small>INT</small><strong>@(ViewBag.PlayerIntelligence ?? 0)</strong></span>
+                </div>
+                <div class="story-stat-card">
+                    <img src="~/images/icons/CONSTITUTION.png" alt="" aria-hidden="true" />
+                    <span><small>CON</small><strong>@(ViewBag.PlayerConstitution ?? 0)</strong></span>
+                </div>
+            </div>
+            <strong class="story-player-name">@ViewBag.PlayerName</strong>
+            <div class="story-header-actions">
+                <button type="button" class="story-header-button" data-inventory-open aria-haspopup="dialog" aria-controls="inventory-modal">
+                    <img src="~/images/Bag/BAG.png" alt="" aria-hidden="true" /> Change Loadout
+                </button>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="story-header-button story-logout-button">Log out</button>
+                </form>
+            </div>
+        </div>
+        <div class="story-progress-row">
+            <div class="story-progress-labels">
+                <span>Story Progress | @Model.Title</span>
+                <span>@progressPercent% tackled</span>
+            </div>
+            <div class="story-progress-track" role="progressbar" aria-label="Story progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@progressPercent">
+                <div class="story-progress-fill" style="width: @progressPercent%"></div>
+            </div>
+        </div>
+    </header>
+    <main class="story-main">
+        @if (!string.IsNullOrWhiteSpace(storyBackgroundUrl))
+        {
+            <div class="story-scene-frame">
+                <img src="@storyBackgroundUrl" alt="" aria-hidden="true" />
+            </div>
+        }
+        <section class="story-narrative-panel" aria-labelledby="story-chapter-title">
+            <header class="story-narrative-heading">
+                <h1 id="story-chapter-title">@Model.Title</h1>
+            </header>
 
 @if (TempData["RollPassed"] != null)
 {
-    bool isSuccess = Convert.ToBoolean(TempData["RollPassed"]);
-
-    <div class="alert @(isSuccess ? "alert-success" : "alert-danger") fw-bold">
-        &lt;@(isSuccess ? "SUCCESS" : "FAIL")&gt;
+    var checkPassed = Convert.ToBoolean(TempData["RollPassed"]);
+    <div class="story-outcome @(checkPassed ? "story-outcome-success" : "story-outcome-failure")" role="status">
+        <strong>@(checkPassed ? "Success" : "Failed")</strong>
+        <span>Your action check @(checkPassed ? "succeeded." : "did not succeed.")</span>
     </div>
 }
 
 @if (hasPendingCombat)
 {
-    <div class="card border-warning mb-3">
+    <div class="card border-warning mb-3" hidden>
         <div class="card-header bg-warning text-dark">
             <strong>Pre-Fight Roll Decision</strong>
         </div>
@@ -77,41 +131,68 @@
 
 
 
-<p>@Model.NarrativeText</p>
+<p class="story-narrative-text">@Model.NarrativeText</p>
 
-@if (!hasPendingCombat && Model.Choices.Count > 0)
+@if (isPlayerDead)
 {
-    <h2>Choose what happens next</h2>
-    @for (int i = 0; i < Model.Choices.Count; i++)
-    {
-        var choice = Model.Choices[i];
-        int? chance = (chances != null && i < chances.Count) ? chances[i] : null;
-        int? winChance = (winChances != null && i < winChances.Count) ? winChances[i] : null;
-
-        <form asp-controller="Story" asp-action="Choose" method="post" class="mb-2">
+    <div class="story-death-state" role="alert">
+        <h2>You Lose</h2>
+        <form asp-controller="Story" asp-action="NewStory" method="post">
             @Html.AntiForgeryToken()
-            <input type="hidden" name="choiceIndex" value="@i" />
-            <input type="hidden" name="nextNodeId" value="@choice.NextNodeId" />
-            <button type="submit" class="btn btn-outline-primary">
-                @choice.Text
-                @if (chance.HasValue)
-                {
-                    <span> (@choice.RollStat!.ToUpper() @chance.Value%)</span>
-                }
-                @if (winChance.HasValue)
-                {
-                    <span> (Win @winChance.Value%)</span>
-                }
-            </button>
+            <button type="submit" class="story-restart-button">Start over again?</button>
         </form>
-    }
+    </div>
 }
-else if (!hasPendingCombat)
+else if (hasPendingCombat)
 {
-    <p>This story has reached its ending.</p>
+    <p class="story-combat-prompt">Encounter: @pendingChoiceText. Choose a roll in the combat window.</p>
 }
+else if (Model.Choices.Count > 0)
+{
+    <div class="story-actions @(hasSingleContinueChoice ? "story-actions-continue" : null)">
+        @if (!hasSingleContinueChoice)
+        {
+            <h2>Choose your action</h2>
+        }
+        <div class="story-choice-list">
+            @for (int i = 0; i < Model.Choices.Count; i++)
+            {
+                var choice = Model.Choices[i];
+                int? chance = (chances != null && i < chances.Count) ? chances[i] : null;
+                int? winChance = (winChances != null && i < winChances.Count) ? winChances[i] : null;
+                var chanceLabel = chance.HasValue
+                    ? $"{choice.RollStat?.ToUpperInvariant() ?? "CHECK"} {chance.Value}% success"
+                    : winChance.HasValue ? $"Win {winChance.Value}%" : null;
+                var isContinueChoice = Model.Choices.Count == 1
+                    && choice.Text.StartsWith("Continue", StringComparison.OrdinalIgnoreCase);
 
-<p><a asp-action="Dashboard">Your stories</a></p>
+                <form asp-controller="Story" asp-action="Choose" method="post" class="story-choice-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="choiceIndex" value="@i" />
+                    <input type="hidden" name="nextNodeId" value="@choice.NextNodeId" />
+                    <button type="submit" class="@(isContinueChoice ? "story-continue-button" : "story-choice-button")">
+                        <span>@choice.Text</span>
+                        @if (chanceLabel is not null)
+                        {
+                            <small>@chanceLabel</small>
+                        }
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <p class="story-ending-message">This story has reached its ending.</p>
+}
+        </section>
+    </main>
+    <footer class="story-play-footer">
+        <span><strong><span>P</span><span>i</span><span>x</span><span>s</span><span>p</span><span>r</span><span>i</span><span>t</span><span>e</span></strong><span>JAKD Signed</span></span>
+        <a class="story-footer-button" asp-action="Dashboard">Stories</a>
+    </footer>
+</div>
 
 @if (autoOpenFight)
 {

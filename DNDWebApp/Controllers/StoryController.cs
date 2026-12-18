@@ -235,6 +235,26 @@ public sealed class StoryController : Controller
         ViewBag.WinChances = winChances;
         ViewBag.CurrentHp = player?.CurrentHp ?? 0;
         ViewBag.MaxHp = player?.MaxHp ?? 0;
+        ViewBag.PlayerIsDead = player is not null && player.CurrentHp <= 0;
+        ViewBag.PlayerStrength = player?.Str ?? 0;
+        ViewBag.PlayerDexterity = player?.Dex ?? 0;
+        ViewBag.PlayerIntelligence = player?.Int ?? 0;
+        ViewBag.PlayerConstitution = player?.Con ?? 0;
+        var playerName = string.IsNullOrWhiteSpace(player?.Name) ? User.Identity?.Name : player.Name;
+        playerName = string.IsNullOrWhiteSpace(playerName) ? "Adventurer" : playerName;
+        ViewBag.PlayerName = playerName;
+        ViewBag.PlayerInitial = playerName.Trim()[..1].ToUpperInvariant();
+        var storyBackgroundFile = currentNode.Id switch
+        {
+            "MS01" => "Reawakining Scene camp.jpg",
+            "MS02-A" => "Blacksmith - MS02.jpg",
+            "MS04" or "MS04-A" or "MS04-A1" or "MS04-A2" or "MS04-B" => "Fallen camp - MS04.jpg",
+            "MS07" or "MS07-A" or "MS07-B" or "MS07-REWARD" => "Burning kingdom.jpg",
+            _ => null
+        };
+        ViewBag.StoryBackgroundUrl = storyBackgroundFile is null
+            ? null
+            : Url.Content($"~/images/Story background/{Uri.EscapeDataString(storyBackgroundFile)}");
         ViewBag.FightPlayerName = User.Identity?.Name ?? player?.Name ?? "Adventurer";
         ViewBag.FightWeaponId = player?.EquippedWeaponId ?? "unarmed";
         ViewBag.FightPlayerMaxHp = playerCombatant?.MaxCombatHp ?? player?.MaxHp ?? 1;
@@ -271,6 +291,10 @@ public sealed class StoryController : Controller
         if (chosenChoice.NextNodeId != nextNodeId || !nodes.Any(node => node.Id == nextNodeId))
             return BadRequest("That story choice is not valid.");
 
+        var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
+        if (player is { CurrentHp: <= 0 })
+            return BadRequest("A defeated character must start a new story.");
+
         // Pause before combat so the player can choose Keep Base (10) vs. Roll d20
         if (!string.IsNullOrWhiteSpace(chosenChoice.EnemyId))
         {
@@ -284,7 +308,6 @@ public sealed class StoryController : Controller
         string targetNodeId = nextNodeId;
         bool? checkPassed = null;
 
-        var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
         if (player != null)
         {
             int hpChangeToApply = chosenChoice.HpChange;
@@ -358,6 +381,8 @@ public sealed class StoryController : Controller
         var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
         if (player is null)
             return BadRequest("No player profile exists for the authenticated user.");
+        if (player.CurrentHp <= 0)
+            return BadRequest("A defeated character must start a new story.");
         player.Name = User.Identity?.Name ?? player.Name;
 
         var enemy = await _dnd.Enemy.FirstOrDefaultAsync(item => item.Id == chosenChoice.EnemyId);
