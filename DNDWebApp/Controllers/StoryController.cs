@@ -407,14 +407,12 @@ public sealed class StoryController : Controller
         TempData.Remove("PendingCombatEnemyId");
         TempData.Remove("PendingCombatChoiceText");
 
-        var remainingHealthRatio = playerCombatant.MaxCombatHp > 0
-            ? combatResult.PlayerFinalHp / playerCombatant.MaxCombatHp
-            : 0;
-        player.CurrentHp = Math.Clamp(
-            (int)Math.Ceiling(remainingHealthRatio * player.MaxHp),
-            0,
-            player.MaxHp);
-        await _dnd.SaveChangesAsync();
+        //Check new change here
+        if (!combatResult.PlayerWon)
+        {
+            player.CurrentHp = Math.Clamp(player.CurrentHp - 1, 0, player.MaxHp);
+            await _dnd.SaveChangesAsync();
+        }
 
         TempData["CombatResultJson"] = System.Text.Json.JsonSerializer.Serialize(combatResult);
         TempData["CombatStoryScene"] = currentNode.Title;
