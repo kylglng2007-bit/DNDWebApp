@@ -1,0 +1,169 @@
+@model DNDWebApp.Models.ViewModels.InventoryPanelViewModel
+
+@if (!Model.PlayerExists)
+{
+    <div class="inventory-empty-state" role="status">
+        <p>No adventurer is ready yet.</p>
+        <span>Start a new story to create your character and inventory.</span>
+    </div>
+}
+else
+{
+    <div class="inventory-panel" data-inventory-gold="@Model.Gold">
+        <form asp-action="Move" method="post" data-inventory-move hidden>
+            @Html.AntiForgeryToken()
+        </form>
+        <div class="inventory-layout">
+            <section class="inventory-section" aria-labelledby="inventory-bag-title">
+                <header class="inventory-section-heading">
+                    <h3 id="inventory-bag-title">Inventory Bag (8 Slots)</h3>
+                    <span>@Model.Bag.Count(slot => !slot.IsEmpty) / 8 Used - Weapons, Armor, Potions</span>
+                </header>
+                <div class="inventory-bag-grid">
+                    @foreach (var slot in Model.Bag)
+                    {
+                        if (slot.IsEmpty)
+                        {
+                            <div class="inventory-item-card is-empty" data-inventory-slot="bag:@slot.SlotNumber" aria-label="Empty slot @slot.SlotNumber">
+                                <span class="inventory-empty-slot">EMPTY SLOT</span>
+                            </div>
+                        }
+                        else if (slot.IsConsumable)
+                        {
+                            <form asp-action="UseConsumable" method="post" class="inventory-item-action" data-inventory-action>
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="slotNumber" value="@slot.SlotNumber" />
+                                <button class="inventory-item-card" type="submit" draggable="true" data-inventory-slot="bag:@slot.SlotNumber" aria-label="Use @slot.ItemName">
+                                    <span class="inventory-item-type">@slot.ItemType</span>
+                                    @if (!string.IsNullOrEmpty(slot.ImagePath))
+                                    {
+                                        <img class="inventory-item-image" src="@slot.ImagePath" alt="" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="inventory-item-image-fallback" aria-hidden="true">*</span>
+                                    }
+                                    <span class="inventory-item-copy">
+                                        <span class="inventory-item-name">@slot.ItemName</span>
+                                        <span class="inventory-item-bonus">@slot.Description</span>
+                                    </span>
+                                    <span class="inventory-item-action-label">Use</span>
+                                </button>
+                            </form>
+                        }
+                        else if (slot.IsWeapon)
+                        {
+                            <form asp-action="EquipWeapon" method="post" class="inventory-item-action" data-inventory-action>
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="weaponId" value="@slot.ItemId" />
+                                <button class="inventory-item-card" type="submit" draggable="true" data-inventory-slot="bag:@slot.SlotNumber" aria-label="Equip @slot.ItemName">
+                                    <span class="inventory-item-type">@slot.ItemType</span>
+                                    @if (!string.IsNullOrEmpty(slot.ImagePath))
+                                    {
+                                        <img class="inventory-item-image" src="@slot.ImagePath" alt="" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="inventory-item-image-fallback" aria-hidden="true">*</span>
+                                    }
+                                    <span class="inventory-item-copy">
+                                        <span class="inventory-item-name">@slot.ItemName</span>
+                                        <span class="inventory-item-bonus">@slot.Description</span>
+                                    </span>
+                                    <span class="inventory-item-action-label">Equip</span>
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-action="EquipArmor" method="post" class="inventory-item-action" data-inventory-action>
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="armorId" value="@slot.ItemId" />
+                                <button class="inventory-item-card" type="submit" draggable="true" data-inventory-slot="bag:@slot.SlotNumber" aria-label="Equip @slot.ItemName">
+                                    <span class="inventory-item-type">@slot.ItemType</span>
+                                    @if (!string.IsNullOrEmpty(slot.ImagePath))
+                                    {
+                                        <img class="inventory-item-image" src="@slot.ImagePath" alt="" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="inventory-item-image-fallback" aria-hidden="true">*</span>
+                                    }
+                                    <span class="inventory-item-copy">
+                                        <span class="inventory-item-name">@slot.ItemName</span>
+                                        <span class="inventory-item-bonus">@slot.Description</span>
+                                    </span>
+                                    <span class="inventory-item-action-label">Equip</span>
+                                </button>
+                            </form>
+                        }
+                    }
+                </div>
+            </section>
+
+            <section class="inventory-equipped-section" aria-labelledby="inventory-equipped-title">
+                <header class="inventory-section-heading inventory-equipped-heading">
+                    <h3 id="inventory-equipped-title">Equipped Gear (2 Slots)</h3>
+                    <span>Drag to Bag / Click to Unequip</span>
+                </header>
+                <div class="inventory-equipped-grid">
+                    @foreach (var gear in new[] { (Label: "Weapon", Item: Model.WeaponSlot), (Label: "Armor", Item: Model.ArmorSlot) })
+                    {
+                        if (gear.Item is null)
+                        {
+                            <div class="inventory-equipped-card is-empty" data-inventory-slot="@(gear.Label.ToLowerInvariant())">
+                                <span class="inventory-equipped-label">@gear.Label</span>
+                                <span class="inventory-equipped-item-row">
+                                    <span class="inventory-equipped-placeholder" aria-hidden="true">--</span>
+                                    <span class="inventory-item-copy">
+                                        <span class="inventory-item-name">Empty Slot</span>
+                                        <span class="inventory-item-bonus">Equip @gear.Label</span>
+                                    </span>
+                                </span>
+                            </div>
+                        }
+                        else if (gear.Label == "Weapon")
+                        {
+                            <form asp-action="UnequipWeapon" method="post" class="inventory-equipped-action" data-inventory-action>
+                                @Html.AntiForgeryToken()
+                                <button class="inventory-equipped-card" type="submit" draggable="true" data-inventory-slot="weapon" aria-label="Unequip @gear.Item.ItemName">
+                                    <span class="inventory-equipped-label">Weapon</span>
+                                    <span class="inventory-equipped-item-row">
+                                        <span class="inventory-equipped-sprite">
+                                            <img class="inventory-equipped-image" src="@gear.Item.ImagePath" alt="" loading="lazy" />
+                                        </span>
+                                        <span class="inventory-item-copy">
+                                            <span class="inventory-item-name">@gear.Item.ItemName</span>
+                                            <span class="inventory-item-bonus">@gear.Item.Description</span>
+                                        </span>
+                                    </span>
+                                    <span class="inventory-equipped-action-label">Unequip</span>
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-action="UnequipArmor" method="post" class="inventory-equipped-action" data-inventory-action>
+                                @Html.AntiForgeryToken()
+                                <button class="inventory-equipped-card" type="submit" draggable="true" data-inventory-slot="armor" aria-label="Unequip @gear.Item.ItemName">
+                                    <span class="inventory-equipped-label">Armor</span>
+                                    <span class="inventory-equipped-item-row">
+                                        <span class="inventory-equipped-sprite">
+                                            <img class="inventory-equipped-image" src="@gear.Item.ImagePath" alt="" loading="lazy" />
+                                        </span>
+                                        <span class="inventory-item-copy">
+                                            <span class="inventory-item-name">@gear.Item.ItemName</span>
+                                            <span class="inventory-item-bonus">@gear.Item.Description</span>
+                                        </span>
+                                    </span>
+                                    <span class="inventory-equipped-action-label">Unequip</span>
+                                </button>
+                            </form>
+                        }
+                    }
+                </div>
+                <p class="inventory-equipped-help">Drag items between bag slots to move or swap them. Drag weapons and armor onto their matching equipped slots, or drag equipped gear into a bag slot. Click items to use or equip them, and click equipped gear to unequip.</p>
+            </section>
+        </div>
+    </div>
+}

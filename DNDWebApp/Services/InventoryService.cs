@@ -8,8 +8,6 @@ namespace DNDWebApp.Services
     public class InventoryService
     {
         private const int MaxBackpackSlot = 8;
-        private const int WeaponSlotNumber = 9;
-        private const int ArmorSlotNumber = 10;
 
         private readonly DnDContext _context;
 
@@ -18,89 +16,51 @@ namespace DNDWebApp.Services
             _context = context;
         }
 
-        // EQUIP / UNEQUIP (Slots 9 = Weapon, 10 = Armor; Backpack = 1..8)
-        public bool EquipWeapon(string playerId, string weaponId)
-        {
-            return EquipItemToSlot(playerId, weaponId, WeaponSlotNumber, isWeapon: true);
-        }
+        public bool EquipWeapon(string playerId, string weaponId) =>
+            EquipItemToSlot(playerId, weaponId, isWeapon: true);
 
-        public bool UnequipWeapon(string playerId)
-        {
-            return UnequipItemFromSlot(playerId, WeaponSlotNumber, isWeapon: true);
-        }
+        public bool UnequipWeapon(string playerId) =>
+            UnequipItemFromSlot(playerId, isWeapon: true);
 
-        public bool EquipArmor(string playerId, string armorId)
-        {
-            return EquipItemToSlot(playerId, armorId, ArmorSlotNumber, isWeapon: false);
-        }
+        public bool EquipArmor(string playerId, string armorId) =>
+            EquipItemToSlot(playerId, armorId, isWeapon: false);
 
-        public bool UnequipArmor(string playerId)
-        {
-            return UnequipItemFromSlot(playerId, ArmorSlotNumber, isWeapon: false);
-        }
+        public bool UnequipArmor(string playerId) =>
+            UnequipItemFromSlot(playerId, isWeapon: false);
 
-        private bool EquipItemToSlot(string playerId, string itemId, int targetSlot, bool isWeapon)
+        private bool EquipItemToSlot(string playerId, string itemId, bool isWeapon)
         {
-            var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
+            var player = _context.Player.FirstOrDefault(candidate => candidate.UserId == playerId);
             if (player == null)
                 return false;
 
             bool itemExists = isWeapon
-                ? _context.Weapon.Any(w => w.Id == itemId)
-                : _context.Armor.Any(a => a.Id == itemId);
-
+                ? _context.Weapon.Any(weapon => weapon.Id == itemId)
+                : _context.Armor.Any(armor => armor.Id == itemId);
             if (!itemExists)
                 return false;
 
-            var bagItem = _context.Inventory.FirstOrDefault(i =>
-                i.UserId == playerId &&
-                i.ItemId == itemId &&
-                i.SlotNumber >= 1 &&
-                i.SlotNumber <= MaxBackpackSlot &&
-                (isWeapon ? i.IsWeapon : i.IsArmor));
-
+            var bagItem = _context.Inventory.FirstOrDefault(item =>
+                item.UserId == playerId
+                && item.SlotNumber >= 1
+                && item.SlotNumber <= MaxBackpackSlot
+                && item.ItemId == itemId
+                && (isWeapon ? item.IsWeapon : item.IsArmor));
             if (bagItem == null)
                 return false;
 
-            int freedBagSlot = bagItem.SlotNumber;
-
-            var currentlyEquipped = _context.Inventory.FirstOrDefault(i =>
-                i.UserId == playerId &&
-                i.SlotNumber == targetSlot);
-
-            int? swapDestinationSlot = currentlyEquipped != null
-                ? (GetNextFreeBackpackSlot(playerId, excludeSlot: freedBagSlot) ?? freedBagSlot)
-                : null;
-
-            _context.Inventory.Remove(bagItem);
-            if (currentlyEquipped != null)
-                _context.Inventory.Remove(currentlyEquipped);
-
-            _context.SaveChanges();
-
-            _context.Inventory.Add(new Inventories
+            string? currentlyEquippedId = isWeapon ? player.EquippedWeaponId : player.EquippedArmorId;
+            if (string.IsNullOrWhiteSpace(currentlyEquippedId))
             {
-                UserId = playerId,
-                SlotNumber = targetSlot,
-                ItemId = bagItem.ItemId,
-                IsWeapon = bagItem.IsWeapon,
-                IsArmor = bagItem.IsArmor,
-                IsConsumable = bagItem.IsConsumable,
-                IsRandomItem = bagItem.IsRandomItem
-            });
-
-            if (currentlyEquipped != null && swapDestinationSlot.HasValue)
+                _context.Inventory.Remove(bagItem);
+            }
+            else
             {
-                _context.Inventory.Add(new Inventories
-                {
-                    UserId = playerId,
-                    SlotNumber = swapDestinationSlot.Value,
-                    ItemId = currentlyEquipped.ItemId,
-                    IsWeapon = currentlyEquipped.IsWeapon,
-                    IsArmor = currentlyEquipped.IsArmor,
-                    IsConsumable = currentlyEquipped.IsConsumable,
-                    IsRandomItem = currentlyEquipped.IsRandomItem
-                });
+                bagItem.ItemId = currentlyEquippedId;
+                bagItem.IsWeapon = isWeapon;
+                bagItem.IsArmor = !isWeapon;
+                bagItem.IsConsumable = false;
+                bagItem.IsRandomItem = false;
             }
 
             if (isWeapon)
@@ -112,36 +72,28 @@ namespace DNDWebApp.Services
             return true;
         }
 
-        private bool UnequipItemFromSlot(string playerId, int targetSlot, bool isWeapon)
+        private bool UnequipItemFromSlot(string playerId, bool isWeapon)
         {
-            var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
+            var player = _context.Player.FirstOrDefault(candidate => candidate.UserId == playerId);
             if (player == null)
                 return false;
 
-            var equippedItem = _context.Inventory.FirstOrDefault(i =>
-                i.UserId == playerId &&
-                i.SlotNumber == targetSlot);
-
-            if (equippedItem == null)
+            string? equippedItemId = isWeapon ? player.EquippedWeaponId : player.EquippedArmorId;
+            if (string.IsNullOrWhiteSpace(equippedItemId))
                 return false;
 
             int? freeBagSlot = GetNextFreeBackpackSlot(playerId);
             if (freeBagSlot == null)
                 return false;
 
-            var movedItem = new Inventories
+            _context.Inventory.Add(new Inventories
             {
                 UserId = playerId,
                 SlotNumber = freeBagSlot.Value,
-                ItemId = equippedItem.ItemId,
-                IsWeapon = equippedItem.IsWeapon,
-                IsArmor = equippedItem.IsArmor,
-                IsConsumable = equippedItem.IsConsumable,
-                IsRandomItem = equippedItem.IsRandomItem
-            };
-
-            _context.Inventory.Remove(equippedItem);
-            _context.Inventory.Add(movedItem);
+                ItemId = equippedItemId,
+                IsWeapon = isWeapon,
+                IsArmor = !isWeapon
+            });
 
             if (isWeapon)
                 player.EquippedWeaponId = null;
@@ -152,7 +104,7 @@ namespace DNDWebApp.Services
             return true;
         }
 
-        private int? GetNextFreeBackpackSlot(string playerId, int? excludeSlot = null)
+        private int? GetNextFreeBackpackSlot(string playerId)
         {
             var usedSlots = _context.Inventory
                 .Where(i => i.UserId == playerId && i.SlotNumber >= 1 && i.SlotNumber <= MaxBackpackSlot)
@@ -161,9 +113,6 @@ namespace DNDWebApp.Services
 
             for (int slot = 1; slot <= MaxBackpackSlot; slot++)
             {
-                if (slot == excludeSlot)
-                    continue;
-
                 if (!usedSlots.Contains(slot))
                     return slot;
             }
@@ -171,8 +120,156 @@ namespace DNDWebApp.Services
             return null;
         }
 
+        public bool MoveItem(string playerId, string source, string destination)
+        {
+            if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(destination))
+                return false;
+
+            var player = _context.Player.FirstOrDefault(candidate => candidate.UserId == playerId);
+            if (player == null)
+                return false;
+
+            var sourceParts = source.Split(':', 2);
+            var destinationParts = destination.Split(':', 2);
+            if (sourceParts.Length == 0 || destinationParts.Length == 0)
+                return false;
+
+            if (sourceParts[0] == "bag")
+            {
+                if (sourceParts.Length != 2 || !int.TryParse(sourceParts[1], out var sourceSlot)
+                    || sourceSlot < 1 || sourceSlot > MaxBackpackSlot)
+                    return false;
+
+                var sourceItem = _context.Inventory.FirstOrDefault(item => item.UserId == playerId && item.SlotNumber == sourceSlot);
+                if (sourceItem == null)
+                    return false;
+
+                if (destinationParts[0] == "bag")
+                {
+                    if (destinationParts.Length != 2 || !int.TryParse(destinationParts[1], out var destinationSlot)
+                        || destinationSlot < 1 || destinationSlot > MaxBackpackSlot || destinationSlot == sourceSlot)
+                        return false;
+
+                    var destinationItem = _context.Inventory.FirstOrDefault(item => item.UserId == playerId && item.SlotNumber == destinationSlot);
+                    if (destinationItem == null)
+                    {
+                        _context.Inventory.Add(new Inventories
+                        {
+                            UserId = sourceItem.UserId,
+                            SlotNumber = destinationSlot,
+                            ItemId = sourceItem.ItemId,
+                            IsWeapon = sourceItem.IsWeapon,
+                            IsArmor = sourceItem.IsArmor,
+                            IsConsumable = sourceItem.IsConsumable,
+                            IsRandomItem = sourceItem.IsRandomItem
+                        });
+                        _context.Inventory.Remove(sourceItem);
+                    }
+                    else
+                    {
+                        SwapItemContents(sourceItem, destinationItem);
+                    }
+
+                    _context.SaveChanges();
+                    return true;
+                }
+
+                bool isWeapon = destinationParts[0] == "weapon";
+                bool isArmor = destinationParts[0] == "armor";
+                if (destinationParts.Length != 1 || (!isWeapon && !isArmor)
+                    || (isWeapon && !sourceItem.IsWeapon) || (isArmor && !sourceItem.IsArmor))
+                    return false;
+
+                string? currentEquipmentId = isWeapon ? player.EquippedWeaponId : player.EquippedArmorId;
+                if (isWeapon && !_context.Weapon.Any(weapon => weapon.Id == sourceItem.ItemId)
+                    || isArmor && !_context.Armor.Any(armor => armor.Id == sourceItem.ItemId))
+                    return false;
+
+                if (isWeapon)
+                    player.EquippedWeaponId = sourceItem.ItemId;
+                else
+                    player.EquippedArmorId = sourceItem.ItemId;
+
+                if (string.IsNullOrWhiteSpace(currentEquipmentId))
+                {
+                    _context.Inventory.Remove(sourceItem);
+                }
+                else
+                {
+                    sourceItem.ItemId = currentEquipmentId;
+                    sourceItem.IsWeapon = isWeapon;
+                    sourceItem.IsArmor = isArmor;
+                    sourceItem.IsConsumable = false;
+                    sourceItem.IsRandomItem = false;
+                }
+
+                _context.SaveChanges();
+                return true;
+            }
+
+            bool sourceIsWeapon = sourceParts[0] == "weapon";
+            bool sourceIsArmor = sourceParts[0] == "armor";
+            if (sourceParts.Length != 1 || (!sourceIsWeapon && !sourceIsArmor)
+                || destinationParts[0] != "bag" || destinationParts.Length != 2
+                || !int.TryParse(destinationParts[1], out var bagSlot) || bagSlot < 1 || bagSlot > MaxBackpackSlot)
+                return false;
+
+            string? equippedId = sourceIsWeapon ? player.EquippedWeaponId : player.EquippedArmorId;
+            bool equippedItemExists = sourceIsWeapon
+                ? _context.Weapon.Any(weapon => weapon.Id == equippedId)
+                : _context.Armor.Any(armor => armor.Id == equippedId);
+            if (string.IsNullOrWhiteSpace(equippedId) || !equippedItemExists)
+                return false;
+
+            var targetItem = _context.Inventory.FirstOrDefault(item => item.UserId == playerId && item.SlotNumber == bagSlot);
+            if (targetItem != null)
+            {
+                if (sourceIsWeapon && !targetItem.IsWeapon || sourceIsArmor && !targetItem.IsArmor)
+                    return false;
+
+                if (sourceIsWeapon)
+                    player.EquippedWeaponId = targetItem.ItemId;
+                else
+                    player.EquippedArmorId = targetItem.ItemId;
+
+                targetItem.ItemId = equippedId;
+                targetItem.IsWeapon = sourceIsWeapon;
+                targetItem.IsArmor = sourceIsArmor;
+                targetItem.IsConsumable = false;
+                targetItem.IsRandomItem = false;
+            }
+            else
+            {
+                _context.Inventory.Add(new Inventories
+                {
+                    UserId = playerId,
+                    SlotNumber = bagSlot,
+                    ItemId = equippedId,
+                    IsWeapon = sourceIsWeapon,
+                    IsArmor = sourceIsArmor
+                });
+
+                if (sourceIsWeapon)
+                    player.EquippedWeaponId = null;
+                else
+                    player.EquippedArmorId = null;
+            }
+
+            _context.SaveChanges();
+            return true;
+        }
+
+        private static void SwapItemContents(Inventories first, Inventories second)
+        {
+            (first.ItemId, second.ItemId) = (second.ItemId, first.ItemId);
+            (first.IsWeapon, second.IsWeapon) = (second.IsWeapon, first.IsWeapon);
+            (first.IsArmor, second.IsArmor) = (second.IsArmor, first.IsArmor);
+            (first.IsConsumable, second.IsConsumable) = (second.IsConsumable, first.IsConsumable);
+            (first.IsRandomItem, second.IsRandomItem) = (second.IsRandomItem, first.IsRandomItem);
+        }
+
         // USE CONSUMABLE FROM A SPECIFIC SLOT (1..8)
-        public bool UseConsumable(string playerId, int slotNumber, int maxHp)
+        public bool UseConsumable(string playerId, int slotNumber)
         {
             var player = _context.Player.FirstOrDefault(p => p.UserId == playerId);
             var slot = _context.Inventory.FirstOrDefault(i => i.UserId == playerId && i.SlotNumber == slotNumber);
@@ -189,7 +286,7 @@ namespace DNDWebApp.Services
             player.Dex += consumable.DexBuff;
             player.Str += consumable.StrBuff;
             player.Int += consumable.IntBuff;
-            player.CurrentHp = Math.Clamp(player.CurrentHp + consumable.HealAmount, 0, maxHp);
+            player.CurrentHp = Math.Clamp(player.CurrentHp + consumable.HealAmount, 0, player.MaxHp);
 
             _context.Inventory.Remove(slot);
             _context.SaveChanges();

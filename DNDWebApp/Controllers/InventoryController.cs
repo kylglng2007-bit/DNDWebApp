@@ -22,155 +22,123 @@ namespace DNDWebApp.Controllers
 
         private string? GetCurrentUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        public IActionResult Index(string? playerId = null)
+        public IActionResult Index() => RedirectToAction("Dashboard", "Story");
+
+        [HttpGet]
+        public IActionResult Panel()
         {
-            var targetPlayerId = playerId ?? GetCurrentUserId();
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
 
-            if (string.IsNullOrEmpty(targetPlayerId))
-            {
-                TempData["StatusMessage"] = "No logged-in user found.";
-                return View(BuildEmptySlots());
-            }
-
-            var player = _context.Player.FirstOrDefault(p => p.UserId == targetPlayerId);
-            if (player == null)
-            {
-                TempData["StatusMessage"] = $"Player {targetPlayerId} not found. Seed a player first.";
-                ViewBag.PlayerId = targetPlayerId;
-                return View(BuildEmptySlots());
-            }
-
+            var player = _context.Player.FirstOrDefault(p => p.UserId == userId);
             var rows = _context.Inventory
-                .Where(i => i.UserId == targetPlayerId)
-                .ToDictionary(i => i.SlotNumber);
-
-            // Backpack slots (1..8)
-            var slots = new List<InventorySlotViewModel>();
-            for (int slotNum = 1; slotNum <= 8; slotNum++)
+                .Where(item => item.UserId == userId)
+                .ToDictionary(item => item.SlotNumber);
+            var model = new InventoryPanelViewModel
             {
-                slots.Add(BuildSlotViewModel(slotNum, rows.GetValueOrDefault(slotNum)));
-            }
+                PlayerExists = player != null,
+                PlayerName = player?.Name,
+                Gold = player?.Gold ?? 0,
+                CurrentHp = player?.CurrentHp ?? 0,
+                MaxHp = player?.MaxHp ?? 0,
+                Bag = Enumerable.Range(1, 8)
+                    .Select(slotNumber => BuildSlotViewModel(slotNumber, rows.GetValueOrDefault(slotNumber)))
+                    .ToList(),
+                WeaponSlot = player?.EquippedWeaponId is { Length: > 0 } weaponId
+                    ? BuildSlotViewModel(0, new Inventories { UserId = userId, ItemId = weaponId, IsWeapon = true })
+                    : null,
+                ArmorSlot = player?.EquippedArmorId is { Length: > 0 } armorId
+                    ? BuildSlotViewModel(0, new Inventories { UserId = userId, ItemId = armorId, IsArmor = true })
+                    : null
+            };
 
-            // Equipment slots (9 = Weapon, 10 = Armor) passed separately
-            ViewBag.WeaponSlot = BuildSlotViewModel(9, rows.GetValueOrDefault(9));
-            ViewBag.ArmorSlot = BuildSlotViewModel(10, rows.GetValueOrDefault(10));
-            ViewBag.PlayerId = targetPlayerId;
-
-            return View(slots);
+            return PartialView("_InventoryPanel", model);
         }
 
         [HttpPost]
-        public IActionResult UseConsumable(string? playerId, int slotNumber)
+        [ValidateAntiForgeryToken]
+        public IActionResult UseConsumable(int slotNumber)
         {
-            var targetPlayerId = playerId ?? GetCurrentUserId();
-            if (string.IsNullOrEmpty(targetPlayerId))
-                return RedirectToAction(nameof(Index));
-
-            var player = _context.Player.FirstOrDefault(p => p.UserId == targetPlayerId);
-            if (player == null)
-                return RedirectToAction(nameof(Index), new { playerId = targetPlayerId });
-
-            bool used = _inventoryService.UseConsumable(targetPlayerId, slotNumber, player.MaxHp);
-            TempData["StatusMessage"] = used
-                ? $"Used item in Slot {slotNumber}."
-                : $"Could not use item in Slot {slotNumber}.";
-
-            return RedirectToAction(nameof(Index), new { playerId = targetPlayerId });
+            var userId = GetCurrentUserId();
+            bool used = !string.IsNullOrEmpty(userId) && _inventoryService.UseConsumable(userId, slotNumber);
+            return MutationResult(used, "Item used.", "Could not use that item.");
         }
 
         [HttpPost]
-        public IActionResult EquipWeapon(string? playerId, string weaponId)
+        [ValidateAntiForgeryToken]
+        public IActionResult Move(string? source, string? destination)
         {
-            var targetPlayerId = playerId ?? GetCurrentUserId();
-            if (string.IsNullOrEmpty(targetPlayerId))
-                return RedirectToAction(nameof(Index));
-
-            bool equipped = _inventoryService.EquipWeapon(targetPlayerId, weaponId);
-            TempData["StatusMessage"] = equipped
-                ? "Weapon equipped."
-                : "Could not equip weapon.";
-
-            return RedirectToAction(nameof(Index), new { playerId = targetPlayerId });
+            var userId = GetCurrentUserId();
+            bool moved = !string.IsNullOrEmpty(userId)
+                && !string.IsNullOrWhiteSpace(source)
+                && !string.IsNullOrWhiteSpace(destination)
+                && _inventoryService.MoveItem(userId, source, destination);
+            return MutationResult(moved, "Item moved.", "That item cannot be moved to the selected slot.");
         }
 
         [HttpPost]
-        public IActionResult UnequipWeapon(string? playerId)
+        [ValidateAntiForgeryToken]
+        public IActionResult EquipWeapon(string weaponId)
         {
-            var targetPlayerId = playerId ?? GetCurrentUserId();
-            if (string.IsNullOrEmpty(targetPlayerId))
-                return RedirectToAction(nameof(Index));
-
-            bool unequipped = _inventoryService.UnequipWeapon(targetPlayerId);
-            TempData["StatusMessage"] = unequipped
-                ? "Weapon unequipped to backpack."
-                : "Could not unequip weapon (backpack may be full).";
-
-            return RedirectToAction(nameof(Index), new { playerId = targetPlayerId });
+            var userId = GetCurrentUserId();
+            bool equipped = !string.IsNullOrEmpty(userId) && _inventoryService.EquipWeapon(userId, weaponId);
+            return MutationResult(equipped, "Weapon equipped.", "Could not equip that weapon.");
         }
 
         [HttpPost]
-        public IActionResult EquipArmor(string? playerId, string armorId)
+        [ValidateAntiForgeryToken]
+        public IActionResult UnequipWeapon()
         {
-            var targetPlayerId = playerId ?? GetCurrentUserId();
-            if (string.IsNullOrEmpty(targetPlayerId))
-                return RedirectToAction(nameof(Index));
-
-            bool equipped = _inventoryService.EquipArmor(targetPlayerId, armorId);
-            TempData["StatusMessage"] = equipped
-                ? "Armor equipped."
-                : "Could not equip armor.";
-
-            return RedirectToAction(nameof(Index), new { playerId = targetPlayerId });
+            var userId = GetCurrentUserId();
+            bool unequipped = !string.IsNullOrEmpty(userId) && _inventoryService.UnequipWeapon(userId);
+            return MutationResult(unequipped, "Weapon unequipped to backpack.", "Could not unequip weapon. The backpack may be full.");
         }
 
         [HttpPost]
-        public IActionResult UnequipArmor(string? playerId)
+        [ValidateAntiForgeryToken]
+        public IActionResult EquipArmor(string armorId)
         {
-            var targetPlayerId = playerId ?? GetCurrentUserId();
-            if (string.IsNullOrEmpty(targetPlayerId))
-                return RedirectToAction(nameof(Index));
-
-            bool unequipped = _inventoryService.UnequipArmor(targetPlayerId);
-            TempData["StatusMessage"] = unequipped
-                ? "Armor unequipped to backpack."
-                : "Could not unequip armor (backpack may be full).";
-
-            return RedirectToAction(nameof(Index), new { playerId = targetPlayerId });
+            var userId = GetCurrentUserId();
+            bool equipped = !string.IsNullOrEmpty(userId) && _inventoryService.EquipArmor(userId, armorId);
+            return MutationResult(equipped, "Armor equipped.", "Could not equip that armor.");
         }
 
         [HttpPost]
-        public IActionResult RemoveItem(string? playerId, int slotNumber)
+        [ValidateAntiForgeryToken]
+        public IActionResult UnequipArmor()
         {
-            var targetPlayerId = playerId ?? GetCurrentUserId();
-            if (string.IsNullOrEmpty(targetPlayerId))
-                return RedirectToAction(nameof(Index));
-
-            var slot = _context.Inventory.FirstOrDefault(i => i.UserId == targetPlayerId && i.SlotNumber == slotNumber);
-            if (slot != null)
-            {
-                _context.Inventory.Remove(slot);
-                _context.SaveChanges();
-                TempData["StatusMessage"] = $"Removed item from Slot {slotNumber}.";
-            }
-
-            return RedirectToAction(nameof(Index), new { playerId = targetPlayerId });
+            var userId = GetCurrentUserId();
+            bool unequipped = !string.IsNullOrEmpty(userId) && _inventoryService.UnequipArmor(userId);
+            return MutationResult(unequipped, "Armor unequipped to backpack.", "Could not unequip armor. The backpack may be full.");
         }
 
-        private static List<InventorySlotViewModel> BuildEmptySlots() =>
-            Enumerable.Range(1, 10)
-                .Select(n => new InventorySlotViewModel { SlotNumber = n, IsEmpty = true })
-                .ToList();
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult RemoveItem(int slotNumber)
+        {
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId) || slotNumber < 1 || slotNumber > 8)
+                return MutationResult(false, "Item removed.", "That backpack slot is not valid.");
+
+            var slot = _context.Inventory.FirstOrDefault(item => item.UserId == userId && item.SlotNumber == slotNumber);
+            if (slot == null)
+                return MutationResult(false, "Item removed.", "That slot is already empty.");
+
+            _context.Inventory.Remove(slot);
+            _context.SaveChanges();
+            return MutationResult(true, "Item removed.", "Could not remove that item.");
+        }
+
+        private IActionResult MutationResult(bool succeeded, string successMessage, string failureMessage) =>
+            succeeded
+                ? Json(new { success = true, message = successMessage })
+                : BadRequest(new { success = false, message = failureMessage });
 
         private InventorySlotViewModel BuildSlotViewModel(int slotNumber, Inventories? inv)
         {
             if (inv == null)
-            {
-                return new InventorySlotViewModel
-                {
-                    SlotNumber = slotNumber,
-                    IsEmpty = true
-                };
-            }
+                return new InventorySlotViewModel { SlotNumber = slotNumber, IsEmpty = true };
 
             string itemName = inv.ItemId;
             string itemType = "Item";
@@ -178,38 +146,40 @@ namespace DNDWebApp.Controllers
 
             if (inv.IsConsumable)
             {
-                itemType = "Consumable";
-                var consumable = _context.Consumable.FirstOrDefault(c => c.Id == inv.ItemId);
+                var consumable = _context.Consumable.FirstOrDefault(item => item.Id == inv.ItemId);
                 itemName = consumable?.Name ?? inv.ItemId;
+                itemType = itemName.Contains("tome", StringComparison.OrdinalIgnoreCase)
+                    || itemName.Contains("manual", StringComparison.OrdinalIgnoreCase)
+                    ? "Tome"
+                    : consumable?.HealAmount > 0 && itemName.Contains("potion", StringComparison.OrdinalIgnoreCase)
+                        ? "Potion"
+                        : "Supply";
                 if (consumable != null)
                 {
                     var effects = new List<string>();
-                    if (consumable.HealAmount != 0) effects.Add($"Heal: +{consumable.HealAmount}");
+                    if (consumable.HealAmount != 0) effects.Add($"Heal: +{consumable.HealAmount} HP");
                     if (consumable.StrBuff != 0) effects.Add($"STR: +{consumable.StrBuff}");
                     if (consumable.DexBuff != 0) effects.Add($"DEX: +{consumable.DexBuff}");
                     if (consumable.IntBuff != 0) effects.Add($"INT: +{consumable.IntBuff}");
                     if (consumable.ConBuff != 0) effects.Add($"CON: +{consumable.ConBuff}");
-
-                    description = effects.Count > 0
-                        ? string.Join(", ", effects)
-                        : "No effect";
+                    description = effects.Count > 0 ? string.Join(" | ", effects) : "No effect";
                 }
             }
             else if (inv.IsWeapon)
             {
                 itemType = "Weapon";
-                var weapon = _context.Weapon.FirstOrDefault(w => w.Id == inv.ItemId);
+                var weapon = _context.Weapon.FirstOrDefault(item => item.Id == inv.ItemId);
                 itemName = weapon?.Name ?? inv.ItemId;
                 if (weapon != null)
-                    description = $"ATK: {weapon.BaseAtkDmg} | SPD: {weapon.BaseAtkSpd}";
+                    description = $"ATK: {weapon.BaseAtkDmg:0.#} | SPD: {weapon.BaseAtkSpd:0.##}";
             }
             else if (inv.IsArmor)
             {
                 itemType = "Armor";
-                var armor = _context.Armor.FirstOrDefault(a => a.Id == inv.ItemId);
+                var armor = _context.Armor.FirstOrDefault(item => item.Id == inv.ItemId);
                 itemName = armor?.Name ?? inv.ItemId;
                 if (armor != null)
-                    description = $"DEF: {armor.BaseDef} | HP: +{armor.BaseHpAdd}";
+                    description = $"DEF: {armor.BaseDef:0.#} | HP: +{armor.BaseHpAdd:0.#}";
             }
 
             return new InventorySlotViewModel
@@ -222,7 +192,51 @@ namespace DNDWebApp.Controllers
                 IsWeapon = inv.IsWeapon,
                 IsArmor = inv.IsArmor,
                 IsConsumable = inv.IsConsumable,
-                Description = description
+                Description = description,
+                ImagePath = GetImagePath(itemName, inv)
+            };
+        }
+
+        private static string? GetImagePath(string itemName, Inventories item)
+        {
+            if (item.IsWeapon)
+            {
+                return itemName switch
+                {
+                    "Rusty Sword" => "/images/Weapons/RUSTED-SWORD.png",
+                    "Wooden Club" => "/images/Weapons/WOODEN-CLUB.png",
+                    "Apprentice Staff" => "/images/Weapons/APPRENTICE-STAFF.png",
+                    "Long Bow" => "/images/Weapons/BOW.png",
+                    "Battle Axe" => "/images/Weapons/BATTLE-AXE.png",
+                    "Iron Dagger" => "/images/Weapons/DAGGER.png",
+                    "Magical Sword" => "/images/Weapons/MAGICAL-SWORD.png",
+                    _ => null
+                };
+            }
+
+            if (item.IsArmor)
+            {
+                return itemName switch
+                {
+                    "Cloth Tunic" => "/images/Armor/Cloth Tunic.png",
+                    "Leather Vest" => "/images/Armor/Leather Vest.png",
+                    "Iron Plate" => "/images/Armor/Iron Plate.png",
+                    _ => null
+                };
+            }
+
+            return itemName switch
+            {
+                "Small Health Potion" => "/images/Inventory/Health Potion.png",
+                "Greater Health Potion" => "/images/Inventory/Greater Health Potion.png",
+                "Tome of Strength" => "/images/Inventory/Tome of Strength.png",
+                "Manual of Quickness" => "/images/Inventory/Manual of Quickness.png",
+                "Manual of Bodily Health" => "/images/Inventory/Manual of Bodily Health.png",
+                "Tome of Clear Thought" => "/images/Inventory/Tome of Clear Thought.png",
+                "Traveler's Rations" => "/images/Inventory/Traveler's Rations.png",
+                "Roasted Venison" => "/images/Inventory/Roasted Venison Hearty.png",
+                "Hearty Tavern Stew" => "/images/Inventory/Tavern Stew.png",
+                _ => null
             };
         }
     }
