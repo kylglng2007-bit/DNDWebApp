@@ -94,7 +94,7 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS03-REWARD",
+        "nextNodeId": "MS04",
         "winNextNodeId": "MS03-REWARD",
         "loseNextNodeId": "MS03-D",
         "enemyId": "wild-wolf-1"
@@ -108,7 +108,7 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS03-REWARD",
+        "nextNodeId": "MS04",
         "winNextNodeId": "MS03-REWARD",
         "loseNextNodeId": "MS03-D",
         "enemyId": "wild-wolf-1"
@@ -258,12 +258,10 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS05-REWARD",
+        "nextNodeId": "MS07",
         "winNextNodeId": "MS05-REWARD",
         "loseNextNodeId": "MS05-A-D",
-        "enemyId": "bandit-1",
-        "grantItemId": "travelers-rations-1",
-        "itemType": "Consumable"
+        "enemyId": "bandit-1"
       }
     ]
   },
@@ -274,7 +272,7 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS05-REWARD",
+        "nextNodeId": "MS07",
         "winNextNodeId": "MS05-REWARD",
         "loseNextNodeId": "MS05-A-D",
         "enemyId": "bandit-1"
@@ -288,7 +286,7 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS05-REWARD",
+        "nextNodeId": "MS07",
         "winNextNodeId": "MS05-REWARD",
         "loseNextNodeId": "MS05-A-D",
         "enemyId": "bandit-1"
@@ -360,7 +358,7 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS07-REWARD",
+        "nextNodeId": "MS08",
         "winNextNodeId": "MS07-REWARD",
         "loseNextNodeId": "MS07-C-D",
         "enemyId": "cultist-1"
@@ -374,7 +372,7 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS07-REWARD",
+        "nextNodeId": "MS08",
         "winNextNodeId": "MS07-REWARD",
         "loseNextNodeId": "MS07-C-D",
         "enemyId": "cultist-1"
@@ -430,7 +428,7 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS08-REWARD",
+        "nextNodeId": "MS09",
         "winNextNodeId": "MS08-REWARD",
         "loseNextNodeId": "MS08-D",
         "enemyId": "corrupted-beast-1"
@@ -524,7 +522,7 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS10-REWARD",
+        "nextNodeId": "MS10-END",
         "winNextNodeId": "MS10-REWARD",
         "loseNextNodeId": "MS08-A-D",
         "enemyId": "hollow-king-1"
