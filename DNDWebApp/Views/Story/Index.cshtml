@@ -22,6 +22,7 @@
 @section Styles {
     <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&amp;family=Silkscreen:wght@400;700&amp;display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/fight-scene.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/inventory-popup.css" asp-append-version="true" />
 }
 
 <h1>@Model.Title</h1>
@@ -221,6 +222,49 @@ else if (!hasPendingCombat)
     <script type="application/json" id="fight-combat-data">@Html.Raw(combatJson)</script>
 }
 
+<div id="inventory-modal" class="inventory-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="inventory-modal-title" data-panel-url="@Url.Action("Panel", "Inventory")" hidden>
+    <div class="inventory-modal-backdrop" data-inventory-close></div>
+    <section class="inventory-modal-panel" tabindex="-1">
+        <header class="inventory-modal-header">
+            <div class="inventory-modal-heading">
+                <span class="inventory-modal-mark" aria-hidden="true"></span>
+                <img class="inventory-header-bag-icon" src="~/images/Bag/BAG.png" alt="" aria-hidden="true" />
+                <div>
+                    <h2 id="inventory-modal-title">Loadout &amp; Equipment</h2>
+                    <p>Inventory Bag (8 Slots) / Equipped Gear (2 Slots)</p>
+                </div>
+            </div>
+            <div class="inventory-modal-tools">
+                <div class="inventory-coin-tracker" aria-label="Coin tracker">
+                    <img class="inventory-coin-icon" src="~/images/Coin/COIN.png" alt="" aria-hidden="true" />
+                    <span><small>Coins</small><strong id="inventory-coin-count">0</strong></span>
+                </div>
+                <button type="button" class="inventory-modal-close" data-inventory-close aria-label="Close inventory">X</button>
+            </div>
+        </header>
+        <div class="inventory-modal-content">
+            <div id="inventory-modal-content"></div>
+            <div class="inventory-modal-footer">
+                <p id="inventory-modal-status" role="status" aria-live="polite">Inventory synced with your story. Select an item or equipped slot to manage your gear.</p>
+                <button type="button" class="inventory-save-button" data-inventory-close>Save &amp; Return</button>
+            </div>
+        </div>
+        <div id="inventory-use-confirmation" class="inventory-use-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="inventory-use-title" aria-describedby="inventory-use-details" hidden>
+            <section class="inventory-use-confirmation-panel">
+                <span class="inventory-modal-mark" aria-hidden="true"></span>
+                <h2 id="inventory-use-title">Use this item?</h2>
+                <p id="inventory-use-item" class="inventory-use-item"></p>
+                <p id="inventory-use-details" class="inventory-use-details"></p>
+                <div class="inventory-use-actions">
+                    <button id="inventory-use-cancel" type="button" class="inventory-use-button inventory-use-button-secondary">Keep Item</button>
+                    <button id="inventory-use-accept" type="button" class="inventory-use-button inventory-use-button-primary">Use Item</button>
+                </div>
+            </section>
+        </div>
+    </section>
+</div>
+
 @section Scripts {
     <script src="~/js/fight-scene.js" asp-append-version="true"></script>
+    <script src="~/js/inventory-popup.js" asp-append-version="true"></script>
 }

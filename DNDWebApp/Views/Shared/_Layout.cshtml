@@ -3,6 +3,8 @@
 @{
     var isStoryDashboard = ViewContext.RouteData.Values["controller"]?.ToString() == "Story"
         && ViewContext.RouteData.Values["action"]?.ToString() == "Dashboard";
+    var isStoryPage = ViewContext.RouteData.Values["controller"]?.ToString() == "Story"
+        && ViewContext.RouteData.Values["action"]?.ToString() == "Index";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -41,10 +43,18 @@
                             <li class="nav-item"><a class="nav-link text-dark" asp-controller="Story" asp-action="Dashboard">My Stories</a></li>
                         }
                     </ul>
-                    <ul class="navbar-nav">
+                    <ul class="navbar-nav @(isStoryPage ? "story-page-account-nav" : null)">
                         @if (SignInManager.IsSignedIn(User))
                         {
                             <li class="nav-item"><span class="nav-link story-header-user">@User.Identity?.Name</span></li>
+                            @if (isStoryPage)
+                            {
+                                <li class="nav-item">
+                                    <button type="button" class="story-inventory-button" data-inventory-open aria-haspopup="dialog" aria-controls="inventory-modal">
+                                        <img src="~/images/Bag/BAG.png" alt="" aria-hidden="true" /> Inventory
+                                    </button>
+                                </li>
+                            }
                             <li class="nav-item">
                                 <form asp-controller="Account" asp-action="Logout" method="post">
                                     <button type="submit" class="btn btn-link nav-link">Log out</button>
@@ -56,13 +66,6 @@
                             <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Login">Log in</a></li>
                             <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Register">Register</a></li>
                         }
-                        @if (User.Identity?.IsAuthenticated == true && !isStoryDashboard)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Inventory" asp-action="Index">Inventory</a>
-                            </li>
-                        }
-
                     </ul>
                 </div>
             </div>
