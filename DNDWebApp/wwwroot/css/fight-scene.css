@@ -276,8 +276,6 @@ body.fight-scene-enabled .fight-modal[aria-hidden="true"] { display: none; }
     object-fit: contain;
     image-rendering: pixelated;
 }
-.fight-die.is-rolling { animation: fight-die-roll 110ms steps(2, end) infinite alternate; }
-@keyframes fight-die-roll { to { transform: rotate(12deg) translateY(-4px); } }
 .fight-dice-caption { color: #4A4338; font: 12px "Silkscreen", monospace; }
 .fight-dice-caption strong { display: block; margin-top: 4px; color: #005C55; font-size: 14px; }
 
@@ -359,7 +357,7 @@ body.fight-scene-enabled .fight-modal[aria-hidden="true"] { display: none; }
 @media (prefers-reduced-motion: reduce) {
     .fight-health-fill,
     .fight-avatar { transition: none; }
-    .fight-die.is-rolling { animation: none; }
+    .fight-die-image.is-rolling { animation: none; }
 }
 
 body.fight-modal-open { overflow: hidden; }
@@ -422,7 +420,7 @@ body.fight-scene-enabled .card.border-warning { display: none; }
     font: 700 14px "Silkscreen", "Courier New", monospace;
     text-transform: uppercase;
 }
-.fight-health-value { color: #0F766E; font: 700 14px "Courier New", monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fight-health-value { color: #0F766E; font: 700 14px "Silkscreen", "Courier New", monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fight-health-block-enemy .fight-health-value { color: #C2410C; }
 .fight-health-track {
     width: 100%;
@@ -485,6 +483,9 @@ body.fight-scene-enabled .card.border-warning { display: none; }
     position: relative;
     z-index: 2;
     display: flex;
+    width: fit-content;
+    max-width: 100%;
+    align-self: center;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
@@ -620,9 +621,9 @@ body.fight-scene-enabled .card.border-warning { display: none; }
     font: 700 26px "Silkscreen", monospace;
     transition: transform 150ms ease;
 }
-.fight-die-image { width: 128px; height: 128px; object-fit: contain; image-rendering: pixelated; transition: transform 150ms ease; }
-.fight-die.is-rolling { animation: fight-die-roll 110ms steps(2, end) infinite alternate; }
-@keyframes fight-die-roll { to { transform: rotate(12deg) translateY(-4px); } }
+.fight-die-image { width: 128px; height: 128px; object-fit: contain; image-rendering: pixelated; transform-origin: center; transition: transform 150ms ease; }
+.fight-die-image.is-rolling { animation: fight-die-roll 420ms steps(2, end) infinite alternate; }
+@keyframes fight-die-roll { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
 .fight-dice-description { display: flex; flex-direction: column; gap: 8px; }
 .fight-dice-title { color: #181C1C; font: 700 22px "Silkscreen", monospace; text-transform: uppercase; }
 .fight-dice-details { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -640,12 +641,12 @@ body.fight-scene-enabled .card.border-warning { display: none; }
 .fight-modal-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin: 0; }
 .fight-roll-form { margin: 0; }
 .fight-button {
-    min-height: 48px;
-    padding: 10px 20px;
+    min-height: 56px;
+    padding: 12px 24px;
     border: 2px solid #181C1C;
     border-radius: 0;
     box-shadow: 3px 3px 0 #181C1C;
-    font: 700 16px "Pixelify Sans", "Trebuchet MS", sans-serif;
+    font: 700 18px "Pixelify Sans", "Trebuchet MS", sans-serif;
     text-transform: none;
 }
 .fight-button-primary {
@@ -663,7 +664,20 @@ body.fight-scene-enabled .card.border-warning { display: none; }
 }
 .fight-button-secondary:hover { background-color: #EDE5D5; }
 .fight-button:disabled { cursor: wait; opacity: .7; }
-.fight-button:focus-visible, .fight-modal-close:focus-visible { outline: 3px solid #C2410C; outline-offset: 3px; }
+.fight-modal-close:disabled { cursor: not-allowed; opacity: 1; }
+.fight-reopen-button {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1040;
+    padding: 12px 20px;
+    border: 2px solid #181C1C;
+    background: #0F766E;
+    box-shadow: 3px 3px 0 #181C1C;
+    color: #fff;
+    font: 700 16px "Pixelify Sans", "Trebuchet MS", sans-serif;
+}
+.fight-button:focus-visible, .fight-modal-close:focus-visible, .fight-reopen-button:focus-visible { outline: 3px solid #C2410C; outline-offset: 3px; }
 @media (max-width: 767px) {
     .fight-modal-panel { max-height: 98vh; padding: 16px 12px; gap: 14px; }
     .fight-modal-header h2 { font-size: 19px; }
@@ -671,7 +685,7 @@ body.fight-scene-enabled .card.border-warning { display: none; }
     .fight-winrate { justify-self: center; padding: 8px 20px; }
     .fight-winrate strong { font-size: 26px; }
     .fight-arena { min-height: 280px; padding: 12px 8px; }
-    .fight-arena-status { align-items: flex-start; }
+    .fight-arena-status { align-items: center; }
     .fight-arena-status span { font-size: 10px; }
     .fight-arena-status strong { font-size: 12px; }
     .fight-combatants { padding: 8px 0 0; }
@@ -687,6 +701,7 @@ body.fight-scene-enabled .card.border-warning { display: none; }
     .fight-dice-title { font-size: 16px; }
     .fight-modal-actions { align-items: stretch; flex-direction: column; }
     .fight-roll-form, .fight-button { width: 100%; }
+    .fight-reopen-button { right: 12px; bottom: 12px; }
 }
 .fight-modal-close { font-size: 0; }
 .fight-modal-close::after { content: "X"; font-size: 24px; }

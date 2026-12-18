@@ -89,7 +89,7 @@ public sealed class StoryController : Controller
             await _dnd.SaveChangesAsync();
         }
 
-        await _playerService.CreateDefaultPlayerAsync(userId, "Adventurer");
+        await _playerService.CreateDefaultPlayerAsync(userId, User.Identity?.Name);
         await SaveProgressAsync(nodes[0].Id);
 
         TempData.Remove("CombatResultJson");
@@ -174,10 +174,30 @@ public sealed class StoryController : Controller
         ViewBag.ProgressPercent = progressPercent;
 
         var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
+        var pendingChoiceIndex = int.TryParse(TempData["PendingCombatChoiceIndex"]?.ToString(), out var parsedChoiceIndex)
+            ? parsedChoiceIndex
+            : -1;
+        var pendingNextNodeId = TempData["PendingCombatNextNodeId"]?.ToString();
         var pendingEnemyId = TempData["PendingCombatEnemyId"]?.ToString();
+        if (pendingChoiceIndex >= 0 && pendingChoiceIndex < currentNode.Choices.Count)
+        {
+            var storyChoice = currentNode.Choices[pendingChoiceIndex];
+            if (!string.IsNullOrWhiteSpace(pendingNextNodeId)
+                && storyChoice.NextNodeId == pendingNextNodeId
+                && !string.IsNullOrWhiteSpace(storyChoice.EnemyId))
+            {
+                pendingEnemyId = storyChoice.EnemyId;
+            }
+        }
+
         var pendingEnemy = string.IsNullOrWhiteSpace(pendingEnemyId)
             ? null
             : await _dnd.Enemy.FirstOrDefaultAsync(enemy => enemy.Id == pendingEnemyId);
+        if (pendingChoiceIndex >= 0 && !string.IsNullOrWhiteSpace(pendingEnemyId) && pendingEnemy is null)
+        {
+            return Problem($"The story encounter enemy '{pendingEnemyId}' was not found. Check the story EnemyId and run the enemy seeder.");
+        }
+
         var playerCombatant = player is null ? null : _combatService.ToCombatant(player);
         var chances = new List<int?>();
         var winChances = new List<int?>();
@@ -215,7 +235,7 @@ public sealed class StoryController : Controller
         ViewBag.WinChances = winChances;
         ViewBag.CurrentHp = player?.CurrentHp ?? 0;
         ViewBag.MaxHp = player?.MaxHp ?? 0;
-        ViewBag.FightPlayerName = player?.Name ?? "Adventurer";
+        ViewBag.FightPlayerName = User.Identity?.Name ?? player?.Name ?? "Adventurer";
         ViewBag.FightWeaponId = player?.EquippedWeaponId ?? "unarmed";
         ViewBag.FightPlayerMaxHp = playerCombatant?.MaxCombatHp ?? player?.MaxHp ?? 1;
         ViewBag.FightPlayerCurrentHp = playerCombatant?.CurrentCombatHp ?? player?.CurrentHp ?? 1;
@@ -225,9 +245,6 @@ public sealed class StoryController : Controller
         var enemyCombatant = pendingEnemy is null ? null : _combatService.ToCombatant(pendingEnemy);
         ViewBag.FightEnemyMaxHp = enemyCombatant?.MaxCombatHp ?? 1;
         ViewBag.FightEnemyAttack = enemyCombatant?.AttackPower ?? 0;
-        var pendingChoiceIndex = int.TryParse(TempData["PendingCombatChoiceIndex"]?.ToString(), out var parsedChoiceIndex)
-            ? parsedChoiceIndex
-            : -1;
         var storedWinRate = TempData["CombatWinRate"];
         ViewBag.FightWinRate = storedWinRate is not null
             ? Convert.ToInt32(storedWinRate)
@@ -341,6 +358,7 @@ public sealed class StoryController : Controller
         var player = await _dnd.Player.FirstOrDefaultAsync(p => p.UserId == userId);
         if (player is null)
             return BadRequest("No player profile exists for the authenticated user.");
+        player.Name = User.Identity?.Name ?? player.Name;
 
         var enemy = await _dnd.Enemy.FirstOrDefaultAsync(item => item.Id == chosenChoice.EnemyId);
         if (enemy is null)
@@ -375,6 +393,10 @@ public sealed class StoryController : Controller
         playerCombatant.MaxCombatHp = Math.Round(playerCombatant.MaxCombatHp * combatMultiplier, 2);
         playerCombatant.CurrentCombatHp = playerCombatant.MaxCombatHp;
 
+        TempData["CombatPlayerAttack"] = playerCombatant.AttackPower.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        TempData["CombatEnemyAttack"] = enemyCombatant.AttackPower.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        TempData["CombatPlayerMaxHp"] = playerCombatant.MaxCombatHp.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        TempData["CombatEnemyMaxHp"] = enemyCombatant.MaxCombatHp.ToString(System.Globalization.CultureInfo.InvariantCulture);
         TempData["CombatRoll"] = preFightRoll;
         TempData["CombatRollMode"] = rollDice ? "Rolled d20" : "Base 10";
         TempData["CombatMultiplier"] = combatMultiplier.ToString("0.##");

@@ -80,7 +80,10 @@
     "Choices": [
       {
         "Text": "Engage in Combat",
-        "NextNodeId": "MS03-V"
+        "NextNodeId": "MS03-V",
+        "EnemyId": "wild-wolf-1",
+        "WinNextNodeId": "MS03-V",
+        "LoseNextNodeId": "MS03-D"
       }
     ]
   },
@@ -91,7 +94,10 @@
     "Choices": [
       {
         "Text": "Engage in Combat",
-        "NextNodeId": "MS03-V"
+        "NextNodeId": "MS03-V",
+        "EnemyId": "wild-wolf-1",
+        "WinNextNodeId": "MS03-V",
+        "LoseNextNodeId": "MS03-D"
       }
     ]
   },
@@ -194,7 +200,10 @@
     "Choices": [
       {
         "Text": "Engage in Combat",
-        "NextNodeId": "MS05-A-V"
+        "NextNodeId": "MS05-A-V",
+        "EnemyId": "bandit-1",
+        "WinNextNodeId": "MS05-A-V",
+        "LoseNextNodeId": "MS05-A-D"
       }
     ]
   },
@@ -205,7 +214,10 @@
     "Choices": [
       {
         "Text": "Engage in Combat",
-        "NextNodeId": "MS05-A-V"
+        "NextNodeId": "MS05-A-V",
+        "EnemyId": "bandit-1",
+        "WinNextNodeId": "MS05-A-V",
+        "LoseNextNodeId": "MS05-A-D"
       }
     ]
   },
@@ -216,7 +228,10 @@
     "Choices": [
       {
         "Text": "Engage in Combat",
-        "NextNodeId": "MS05-A-V"
+        "NextNodeId": "MS05-A-V",
+        "EnemyId": "bandit-1",
+        "WinNextNodeId": "MS05-A-V",
+        "LoseNextNodeId": "MS05-A-D"
       }
     ]
   },
@@ -259,7 +274,10 @@
     "Choices": [
       {
         "Text": "Engage in Combat",
-        "NextNodeId": "MS07-C-V"
+        "NextNodeId": "MS07-C-V",
+        "EnemyId": "cultist-1",
+        "WinNextNodeId": "MS07-C-V",
+        "LoseNextNodeId": "MS07-C-D"
       }
     ]
   },
@@ -270,7 +288,10 @@
     "Choices": [
       {
         "Text": "Engage in Combat",
-        "NextNodeId": "MS07-C-V"
+        "NextNodeId": "MS07-C-V",
+        "EnemyId": "cultist-1",
+        "WinNextNodeId": "MS07-C-V",
+        "LoseNextNodeId": "MS07-C-D"
       }
     ]
   },
@@ -298,7 +319,10 @@
     "Choices": [
       {
         "Text": "Engage in Combat",
-        "NextNodeId": "MS08-V"
+        "NextNodeId": "MS08-V",
+        "EnemyId": "corrupted-beast-1",
+        "WinNextNodeId": "MS08-V",
+        "LoseNextNodeId": "MS08-D"
       }
     ]
   },
@@ -363,7 +387,10 @@
     "Choices": [
       {
         "Text": "Engage in Combat",
-        "NextNodeId": "MS10-END"
+        "NextNodeId": "MS10-END",
+        "EnemyId": "hollow-king-1",
+        "WinNextNodeId": "MS10-END",
+        "LoseNextNodeId": "MS08-A-D"
       }
     ]
   },

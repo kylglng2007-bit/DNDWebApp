@@ -13,6 +13,10 @@
     var combatRoll = TempData["CombatRoll"]?.ToString();
     var combatRollMode = TempData["CombatRollMode"]?.ToString();
     var combatMultiplier = TempData["CombatMultiplier"]?.ToString();
+    var fightPlayerMaxHp = hasCombatResult ? TempData["CombatPlayerMaxHp"] : ViewBag.FightPlayerMaxHp;
+    var fightEnemyMaxHp = hasCombatResult ? TempData["CombatEnemyMaxHp"] : ViewBag.FightEnemyMaxHp;
+    var fightPlayerAttack = hasCombatResult ? TempData["CombatPlayerAttack"] : ViewBag.FightPlayerAttack;
+    var fightEnemyAttack = hasCombatResult ? TempData["CombatEnemyAttack"] : ViewBag.FightEnemyAttack;
 }
 
 @section Styles {
@@ -110,7 +114,7 @@ else if (!hasPendingCombat)
 
 @if (autoOpenFight)
 {
-    <div id="fight-scene-modal" class="fight-modal" aria-hidden="false" data-auto-open="true" data-story-scene="@(hasCombatResult ? TempData["CombatStoryScene"]?.ToString() : Model.Title)" data-weapon-id="@(hasCombatResult ? TempData["CombatWeaponId"]?.ToString() : ViewBag.FightWeaponId)" data-enemy-id="@(hasCombatResult ? TempData["CombatEnemyId"]?.ToString() : ViewBag.FightEnemyId)" data-player-attack="@ViewBag.FightPlayerAttack" data-enemy-attack="@ViewBag.FightEnemyAttack" data-combat-roll-mode="@combatRollMode" data-combat-multiplier="@combatMultiplier">
+    <div id="fight-scene-modal" class="fight-modal" aria-hidden="false" data-auto-open="true" data-story-scene="@(hasCombatResult ? TempData["CombatStoryScene"]?.ToString() : Model.Title)" data-weapon-id="@(hasCombatResult ? TempData["CombatWeaponId"]?.ToString() : ViewBag.FightWeaponId)" data-enemy-id="@(hasCombatResult ? TempData["CombatEnemyId"]?.ToString() : ViewBag.FightEnemyId)" data-player-attack="@fightPlayerAttack" data-enemy-attack="@fightEnemyAttack" data-combat-roll-mode="@combatRollMode" data-combat-multiplier="@combatMultiplier" data-has-pending-combat="@hasPendingCombat.ToString().ToLowerInvariant()" data-has-combat-result="@hasCombatResult.ToString().ToLowerInvariant()">
         <div class="fight-modal-backdrop" data-fight-close></div>
         <section class="fight-modal-panel" role="dialog" aria-modal="true" aria-labelledby="fight-modal-title" tabindex="-1">
             <header class="fight-modal-header">
@@ -125,9 +129,9 @@ else if (!hasPendingCombat)
                 <div class="fight-health-block">
                     <div class="fight-health-labels">
                         <span class="fight-health-name" data-fight-player-name>@ViewBag.FightPlayerName</span>
-                        <span class="fight-health-value" data-fight-player-hp>@ViewBag.FightPlayerCurrentHp / @ViewBag.FightPlayerMaxHp</span>
+                        <span class="fight-health-value" data-fight-player-hp>@(hasCombatResult ? fightPlayerMaxHp : ViewBag.FightPlayerCurrentHp) / @fightPlayerMaxHp</span>
                     </div>
-                    <div class="fight-health-track" role="progressbar" aria-label="Hero health" aria-valuemin="0" aria-valuemax="@ViewBag.FightPlayerMaxHp" aria-valuenow="@ViewBag.FightPlayerCurrentHp">
+                    <div class="fight-health-track" role="progressbar" aria-label="Hero health" aria-valuemin="0" aria-valuemax="@fightPlayerMaxHp" aria-valuenow="@(hasCombatResult ? fightPlayerMaxHp : ViewBag.FightPlayerCurrentHp)">
                         <div class="fight-health-fill" data-fight-player-fill style="width: 100%"></div>
                     </div>
                 </div>
@@ -137,10 +141,10 @@ else if (!hasPendingCombat)
                 </div>
                 <div class="fight-health-block fight-health-block-enemy">
                     <div class="fight-health-labels">
-                        <span class="fight-health-value" data-fight-enemy-hp>@ViewBag.FightEnemyMaxHp / @ViewBag.FightEnemyMaxHp</span>
+                        <span class="fight-health-value" data-fight-enemy-hp>@fightEnemyMaxHp / @fightEnemyMaxHp</span>
                         <span class="fight-health-name" data-fight-enemy-name>@(hasCombatResult ? TempData["CombatEnemyName"]?.ToString() : ViewBag.FightEnemyName)</span>
                     </div>
-                    <div class="fight-health-track" role="progressbar" aria-label="Enemy health" aria-valuemin="0" aria-valuemax="@ViewBag.FightEnemyMaxHp" aria-valuenow="@ViewBag.FightEnemyMaxHp">
+                    <div class="fight-health-track" role="progressbar" aria-label="Enemy health" aria-valuemin="0" aria-valuemax="@fightEnemyMaxHp" aria-valuenow="@fightEnemyMaxHp">
                         <div class="fight-health-fill fight-health-fill-enemy" data-fight-enemy-fill style="width: 100%"></div>
                     </div>
                 </div>
@@ -166,7 +170,7 @@ else if (!hasPendingCombat)
                     <div class="fight-combatant fight-combatant-enemy" data-fight-enemy>
                         <span class="fight-damage" data-fight-enemy-damage aria-hidden="true"></span>
                         <div class="fight-sprite-stage" data-fight-enemy-stage>
-                            <span class="fight-sprite-fallback" data-fight-enemy-fallback hidden>E</span>
+                            <span class="fight-sprite-fallback" data-fight-enemy-fallback hidden>@ViewBag.FightEnemyName</span>
                             <img class="fight-sprite" data-fight-enemy-sprite alt="" hidden />
                         </div>
                         <span class="fight-attack-label fight-attack-label-enemy" data-fight-enemy-attack>Enemy · ATK --</span>
@@ -208,15 +212,13 @@ else if (!hasPendingCombat)
                         </form>
                     </div>
                 }
-                else
-                {
-                    <div class="fight-modal-actions">
-                        <button type="button" class="fight-button fight-button-primary" data-fight-close>Return to story</button>
-                    </div>
-                }
             </div>
         </section>
     </div>
+    @if (hasCombatResult)
+    {
+        <button type="button" class="fight-reopen-button" data-fight-reopen hidden>View fight scene</button>
+    }
 }
 
 @if (hasCombatResult)

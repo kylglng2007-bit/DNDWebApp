@@ -27,7 +27,7 @@ namespace DNDWebApp.Services
                 PropertyNameCaseInsensitive = true
             };
 
-            foreach(var file in Directory.GetFiles(_storiesFileFolder, "*.json"))
+            foreach (var file in Directory.GetFiles(_storiesFileFolder, "*.json").OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
             {
                 var json = File.ReadAllText(file);
                 var nodes = JsonSerializer.Deserialize<List<StoryNode>>(json, options);

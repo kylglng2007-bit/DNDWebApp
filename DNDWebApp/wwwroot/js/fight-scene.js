@@ -5,7 +5,8 @@
 
     const dialog = modal.querySelector('.fight-modal-panel');
     const closeButtons = modal.querySelectorAll('[data-fight-close]');
-    const die = modal.querySelector('[data-fight-die]');
+    const closeButton = modal.querySelector('.fight-modal-close');
+    const reopenButton = document.querySelector('[data-fight-reopen]');
     const dieImage = modal.querySelector('[data-fight-die-image]');
     const dieFallback = modal.querySelector('[data-fight-die-fallback]');
     const diceCaption = modal.querySelector('[data-fight-dice-caption]');
@@ -20,11 +21,21 @@
     const enemyDamage = modal.querySelector('[data-fight-enemy-damage]');
     let lastFocusedElement = null;
     let isOpen = false;
+    let canClose = modal.dataset.hasPendingCombat !== 'true' && modal.dataset.hasCombatResult !== 'true';
+
+    function setCanClose(allowed) {
+        canClose = allowed;
+        if (closeButton) closeButton.disabled = !allowed;
+    }
+
+    setCanClose(canClose);
 
     function setModalOpen(open) {
+        if (!open && !canClose) return;
         isOpen = open;
         modal.setAttribute('aria-hidden', open ? 'false' : 'true');
         document.body.classList.toggle('fight-modal-open', open);
+        if (reopenButton) reopenButton.hidden = open;
         if (open) {
             lastFocusedElement = document.activeElement;
             dialog.focus();
@@ -36,8 +47,11 @@
     closeButtons.forEach(function (button) {
         button.addEventListener('click', function () { setModalOpen(false); });
     });
+    if (reopenButton) {
+        reopenButton.addEventListener('click', function () { setModalOpen(true); });
+    }
     document.addEventListener('keydown', function (event) {
-        if (isOpen && event.key === 'Escape') setModalOpen(false);
+        if (isOpen && canClose && event.key === 'Escape') setModalOpen(false);
     });
 
     function setDieFace(face, caption) {
@@ -101,24 +115,27 @@
     if (!heroSprite && weaponId.indexOf('sword') !== -1) heroSprite = 'Main character hold sword.png';
     setAvatarSprite(playerSprite, playerFallback, heroSprite || 'Main holding nothing.png');
 
-    const sceneName = (modal.dataset.storyScene || '').toLowerCase();
     const enemyId = (modal.dataset.enemyId || '').toLowerCase();
-    const enemyName = (modal.querySelector('[data-fight-enemy-name]').textContent || '').toLowerCase();
-    let enemySpriteFile = 'Cultist.png';
-    if (enemyId.indexOf('wolf') !== -1 || (!enemyId && (sceneName.indexOf('wolf') !== -1 || enemyName.indexOf('wolf') !== -1))) enemySpriteFile = 'Wild Wolf.png';
-    else if (enemyId.indexOf('goblin') !== -1 || enemyName.indexOf('bandit') !== -1 || enemyName.indexOf('goblin') !== -1) enemySpriteFile = 'Bandit.png';
-    else if (enemyId.indexOf('orc') !== -1 || enemyName.indexOf('beast') !== -1 || enemyName.indexOf('orc') !== -1) enemySpriteFile = 'Corrupted Beast.png';
-    else if (enemyName.indexOf('king') !== -1 || enemyId.indexOf('king') !== -1) enemySpriteFile = 'Hollow King.png';
-    else if (enemyName.indexOf('stalker') !== -1 || enemyId.indexOf('stalker') !== -1) enemySpriteFile = 'Cultist.png';
-    setAvatarSprite(enemySprite, enemyFallback, enemySpriteFile);
+    const enemyPresentations = {
+        'wild-wolf-1': { sprite: 'Wild Wolf.png', background: 'dark forest - wolf.jpg' },
+        'bandit-1': { sprite: 'Bandit.png', background: 'Greengrass-Bandit.jpg' },
+        'cultist-1': { sprite: 'Cultist.png', background: 'cathedral - cultist.jpg' },
+        'corrupted-beast-1': { sprite: 'Corrupted Beast.png' },
+        'hollow-king-1': { sprite: 'Hollow King.png' }
+    };
+    const enemyPresentation = enemyPresentations[enemyId];
+    if (enemyFallback) {
+        enemyFallback.textContent = modal.querySelector('[data-fight-enemy-name]').textContent || 'Enemy';
+    }
+    if (enemyPresentation) {
+        setAvatarSprite(enemySprite, enemyFallback, enemyPresentation.sprite);
+    } else if (enemyFallback) {
+        enemySprite.hidden = true;
+        enemyFallback.hidden = false;
+    }
 
-    const arena = modal.querySelector('.fight-arena');
-    let backgroundFile = null;
-    if (enemyId.indexOf('wolf') !== -1 || (!enemyId && (sceneName.indexOf('wolf') !== -1 || enemyName.indexOf('wolf') !== -1))) backgroundFile = 'dark forest - wolf.jpg';
-    else if (enemyId.indexOf('goblin') !== -1 || enemyName.indexOf('goblin') !== -1 || enemyName.indexOf('bandit') !== -1) backgroundFile = 'Greengrass-Bandit.jpg';
-    else if (enemyId.indexOf('stalker') !== -1 || enemyName.indexOf('stalker') !== -1 || enemyName.indexOf('cultist') !== -1) backgroundFile = 'cathedral - cultist.jpg';
-    else if (enemyName.indexOf('darkrai') !== -1 || enemyId.indexOf('darkrai') !== -1) backgroundFile = 'ruined castle - darkrai.jpg';
     const backgroundImage = modal.querySelector('[data-fight-background]');
+    const backgroundFile = enemyPresentation && enemyPresentation.background;
     if (backgroundImage && backgroundFile) {
         backgroundImage.onload = function () { backgroundImage.hidden = false; };
         backgroundImage.onerror = function () {
@@ -142,20 +159,20 @@
             const isD20 = form.dataset.fightRoll === 'd20';
             setModalOpen(true);
             if (status) status.textContent = isD20 ? 'The die is rolling...' : 'Steady stance selected. Entering the fight...';
-            if (die) die.classList.add('is-rolling');
+            if (dieImage) dieImage.classList.add('is-rolling');
             if (!isD20) setDieFace(10, 'Base roll 10');
 
             let ticks = 0;
             const animation = window.setInterval(function () {
                 ticks += 1;
                 if (isD20) setDieFace(Math.floor(Math.random() * 20) + 1, 'Rolling d20');
-                if (ticks >= 8) {
+                if (ticks >= 12) {
                     window.clearInterval(animation);
-                    if (die) die.classList.remove('is-rolling');
+                    if (dieImage) dieImage.classList.remove('is-rolling');
                     setDieFace(isD20 ? '...' : '10', isD20 ? 'Roll submitted to the server' : 'Base roll 10');
                     window.setTimeout(function () { form.submit(); }, 180);
                 }
-            }, 70);
+            }, 100);
         });
     });
 
@@ -212,6 +229,8 @@
         const enemyName = modal.querySelector('[data-fight-enemy-name]');
         if (playerName) playerName.textContent = data.PlayerName;
         if (enemyName) enemyName.textContent = data.EnemyName;
+        if (enemyFallback) enemyFallback.textContent = data.EnemyName;
+        if (playerFallback) playerFallback.textContent = data.PlayerName;
         setHealth(true, data.PlayerMaxHp, data.PlayerMaxHp);
         setHealth(false, data.EnemyMaxHp, data.EnemyMaxHp);
         const events = data.Events.slice().sort(function (left, right) { return left.Order - right.Order; });
@@ -221,6 +240,7 @@
         function playNext() {
             if (index >= events.length) {
                 if (status) status.textContent = data.PlayerWon ? 'Victory - the path forward is clear.' : 'Defeat - the enemy forces you to retreat.';
+                setCanClose(true);
                 return;
             }
 
@@ -244,7 +264,7 @@
     if (resultData) {
         try {
             const combat = JSON.parse(resultData.textContent || '{}');
-            if (typeof combat.PlayerMaxHp === 'number' && typeof combat.EnemyMaxHp === 'number') {
+            if (typeof combat.PlayerMaxHp === 'number' && typeof combat.EnemyMaxHp === 'number' && Array.isArray(combat.Events)) {
                 const rollResult = modal.querySelector('[data-fight-roll-result]');
                 if (rollResult) {
                     setDieFace(rollResult.dataset.fightRollResult, '');
@@ -256,9 +276,13 @@
                 }
                 if (diceCaption) diceCaption.textContent = (modal.dataset.combatRollMode || 'Roll') + ' - x' + (modal.dataset.combatMultiplier || '1');
                 playCombat(combat);
+            } else {
+                if (status) status.textContent = 'The combat replay data is incomplete.';
+                setCanClose(true);
             }
         } catch (error) {
             if (status) status.textContent = 'The combat replay could not be loaded.';
+            setCanClose(true);
         }
     }
 
