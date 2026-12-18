@@ -407,14 +407,11 @@ public sealed class StoryController : Controller
         TempData.Remove("PendingCombatEnemyId");
         TempData.Remove("PendingCombatChoiceText");
 
-        var remainingHealthRatio = playerCombatant.MaxCombatHp > 0
-            ? combatResult.PlayerFinalHp / playerCombatant.MaxCombatHp
-            : 0;
-        player.CurrentHp = Math.Clamp(
-            (int)Math.Ceiling(remainingHealthRatio * player.MaxHp),
-            0,
-            player.MaxHp);
-        await _dnd.SaveChangesAsync();
+        if (!combatResult.PlayerWon)
+        {
+            player.CurrentHp = Math.Clamp(player.CurrentHp - 1, 0, player.MaxHp);
+            await _dnd.SaveChangesAsync();
+        }
 
         TempData["CombatResultJson"] = System.Text.Json.JsonSerializer.Serialize(combatResult);
         TempData["CombatStoryScene"] = currentNode.Title;
@@ -427,9 +424,12 @@ public sealed class StoryController : Controller
         {
             targetNodeId = chosenChoice.WinNextNodeId;
         }
-        else if (!combatResult.PlayerWon && !string.IsNullOrWhiteSpace(chosenChoice.LoseNextNodeId))
+        else if (!combatResult.PlayerWon)
         {
-            targetNodeId = chosenChoice.LoseNextNodeId;
+            if (player.CurrentHp <= 0 && !string.IsNullOrWhiteSpace(chosenChoice.LoseNextNodeId))
+                targetNodeId = chosenChoice.LoseNextNodeId;
+            else if (!string.IsNullOrWhiteSpace(chosenChoice.WinNextNodeId))
+                targetNodeId = chosenChoice.WinNextNodeId;
         }
 
         progress!.CurrentNodeId = targetNodeId;
