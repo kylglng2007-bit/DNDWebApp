@@ -16,41 +16,67 @@ namespace DNDWebApp.Data.Seeders
         {
             new Enemies
             {
-                Id = "goblin-1",
-                Name = "Goblin",
+                Id = "wild-wolf-1",
+                Name = "Wild Wolf",
                 Tier = "Common",
-                CombatPower = 50,
+                CombatPower = 61.24,
                 AttackPower = 12,
-                AttackSpeed = 1.1,
+                AttackSpeed = 2,
                 EvasionRate = 0.15,
                 Defense = 5,
-                CombatHp = 80,
+                CombatHp = 75,
                 CritRate = 0.2
             },
             new Enemies
             {
-                Id = "orc-1",
-                Name = "Orc Brute",
+                Id = "bandit-1",
+                Name = "Bandit",
+                Tier = "Common",
+                CombatPower = 58.26,
+                AttackPower = 10,
+                AttackSpeed = 1.84,
+                EvasionRate = 0.15,
+                Defense = 5,
+                CombatHp = 75,
+                CritRate = 0.2
+            },
+            new Enemies
+            {
+                Id = "cultist-1",
+                Name = "Cultist",
                 Tier = "Elite",
-                CombatPower = 120,
-                AttackPower = 24,
-                AttackSpeed = 0.8,
+                CombatPower = 68.47,
+                AttackPower = 12,
+                AttackSpeed = 1.92,
                 EvasionRate = 0.05,
                 Defense = 12,
-                CombatHp = 160,
+                CombatHp = 90,
                 CritRate = 0.15
             },
             new Enemies
             {
-                Id = "shadow-stalker-1",
-                Name = "Shadow Stalker",
+                Id = "corrupted-beast-1",
+                Name = "Corrupted Beast",
+                Tier = "Elite",
+                CombatPower = 70.71,
+                AttackPower = 10,
+                AttackSpeed = 2,
+                EvasionRate = 0.05,
+                Defense = 12,
+                CombatHp = 120,
+                CritRate = 0.15
+            },
+            new Enemies
+            {
+                Id = "hollow-king-1",
+                Name = "Hollow King",
                 Tier = "Boss",
-                CombatPower = 210,
-                AttackPower = 32,
-                AttackSpeed = 1.4,
+                CombatPower = 85.38,
+                AttackPower = 14,
+                AttackSpeed = 1.92,
                 EvasionRate = 0.25,
                 Defense = 8,
-                CombatHp = 220,
+                CombatHp = 120,
                 CritRate = 0.35
             }
         };
