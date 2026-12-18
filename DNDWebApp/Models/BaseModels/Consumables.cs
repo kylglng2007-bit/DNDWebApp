@@ -2,7 +2,7 @@
 
 namespace DNDWebApp.Models.BaseModels
 {
-    public class Consumables
+    public class Consumables : IItem
     {
         [Required]
         public string Name { get; set; }

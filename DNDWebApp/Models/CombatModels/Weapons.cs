@@ -2,7 +2,7 @@
 
 namespace DNDWebApp.Models.CombatModels
 {
-    public class Weapons
+    public class Weapons : IItem
     {
         [Required]
         public string Name { get; set; }
