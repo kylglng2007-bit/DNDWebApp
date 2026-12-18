@@ -105,7 +105,7 @@ namespace DNDWebApp.Services
             }
 
             double winRate = (double)wins / simulations * 100.0;
-            return (int)Math.Round(winRate);
+            return Math.Clamp((int)Math.Round(winRate), 1, 99);
         }
 
         public void TakeDamage(Combatant target, double damage) // RECEIVE DMG
