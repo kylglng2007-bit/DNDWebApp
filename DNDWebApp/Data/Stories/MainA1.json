@@ -1,171 +1,446 @@
 [
   {
-    "id": "act1-01-reawakening",
+    "id": "MS01",
     "title": "Reawakening",
-    "narrativeText": "Your home was attacked. You wake up in a camp with others who survived the initial ambush. You need to go for a supply run and search discreetly while avoiding cultist patrols.",
+    "narrativeText": "You slowly open your eyes to the warmth of a small campfire. Your body feels exhausted, and the cold wind reminds you of the devastation that has fallen upon Valtheris.\n\nAround you, wounded survivors rest beneath damaged shelters. Some mourn the loss of their families, while others gather whatever belongings they managed to save. The camp's supplies are nearly exhausted, and reports of approaching cultist patrols have left everyone uneasy.\n\nAs the survivors prepare to relocate, one of them approaches you and asks for help searching a nearby abandoned settlement. You have never been trained to fight, but finding supplies may be your best hope of surviving.",
     "choices": [
       {
-        "text": "Go for a supply run",
-        "nextNodeId": "act1-02-basic-weapons"
+        "text": "Continue",
+        "nextNodeId": "MS02"
       }
     ]
   },
   {
-    "id": "act1-02-basic-weapons",
-    "title": "Basic Weapons",
-    "narrativeText": "You go out to find supplies. Which abandoned shop do you check?",
+    "id": "MS02",
+    "title": "The Abandoned Settlement",
+    "narrativeText": "After walking through the snow-covered forest, you arrive at a small abandoned settlement. Once filled with merchants and travelers, its streets now stand empty and silent.\n\nBroken windows, damaged buildings, and scattered belongings reveal how suddenly the residents were forced to leave. You discover three establishments that remain partially intact: a blacksmith, a magic shop, and a general store.\n\nAlthough most valuable belongings have disappeared, some useful equipment may remain. Finding something to protect yourself could improve your chances of surviving the journey ahead.",
     "choices": [
       {
-        "text": "Blacksmith (Take Rusty Sword)",
-        "nextNodeId": "act1-03-dex-check",
+        "text": "Search the blacksmith for a basic weapon.",
+        "nextNodeId": "MS02-A",
         "grantItemId": "rusty-sword-1",
         "itemType": "Weapon"
       },
       {
-        "text": "Magic Shop (Take Tome of Clear Thought)",
-        "nextNodeId": "act1-03-dex-check",
-        "grantItemId": "tome-of-clear-thought-1",
-        "itemType": "Consumable"
+        "text": "Search the magic shop for magical equipment.",
+        "nextNodeId": "MS02-B",
+        "grantItemId": "apprentice-staff-1",
+        "itemType": "Weapon"
       },
       {
-        "text": "General Store (Take Small Health Potion)",
-        "nextNodeId": "act1-03-dex-check",
-        "grantItemId": "small-health-potion-1",
+        "text": "Search the general store for supplies.",
+        "nextNodeId": "MS02-C",
+        "grantItemId": "wooden-club-1",
+        "itemType": "Weapon"
+      }
+    ]
+  },
+  {
+    "id": "MS02-A",
+    "title": "The Abandoned Blacksmith",
+    "narrativeText": "You push open the damaged door of the blacksmith. Broken tools surround a cold forge, and most of the weapons have already been taken.\n\nBeneath a wooden table, you discover an old sword covered in rust. Its weight feels unfamiliar in your hands, but it offers more protection than having no weapon at all. After taking a few hesitant swings, you gather the sword and leave before the cultist patrols return.\n\nYou tuck the worn blade securely beside you. It is hardly the weapon of a trained warrior, but for now it will have to be enough.",
+    "choices": [
+      {
+        "text": "Continue",
+        "nextNodeId": "MS03"
+      }
+    ]
+  },
+  {
+    "id": "MS02-B",
+    "title": "The Abandoned Magic Shop",
+    "narrativeText": "You enter the abandoned magic shop, where broken bottles and scattered books cover the floor. While searching the shelves, you discover a wooden staff with a faintly glowing crystal.\n\nYou have no experience with magic, but the staff appears simple enough for a beginner. You take it and quietly leave the shop before the cultists return.\n\nThe crystal gives off a gentle warmth when you grip the staff. You carry it carefully, hoping to learn how to wield it during the journey.",
+    "choices": [
+      {
+        "text": "Continue",
+        "nextNodeId": "MS03"
+      }
+    ]
+  },
+  {
+    "id": "MS02-C",
+    "title": "The Abandoned General Store",
+    "narrativeText": "You enter the abandoned general store and search its nearly empty shelves. Among the remaining goods, you find a wooden club and a portion of traveler’s rations.\n\nThe club offers some protection, while the rations may help you survive the journey ahead. You gather the supplies and quietly leave the store.\n\nYou wrap the rations in a piece of clean cloth and secure the club. With daylight fading, you prepare to return to the survivors.",
+    "choices": [
+      {
+        "text": "Continue",
+        "nextNodeId": "MS03",
+        "grantItemId": "travelers-rations-1",
         "itemType": "Consumable"
       }
     ]
   },
   {
-    "id": "act1-03-dex-check",
-    "title": "Wolf on the Road",
-    "narrativeText": "On the way back you hear a wolf running towards you! (SUCCESS = No dmg, FAIL = -1 HP)",
+    "id": "MS03",
+    "title": "The Wild Wolf Encounter",
+    "narrativeText": "With your newly acquired belongings, you begin making your way back toward the survivors' camp. The forest grows unusually quiet as you travel deeper between the trees.\n\nA hungry wild wolf steps out from behind a fallen branch. Its fur is matted with snow, and it watches you carefully, growling as you draw closer.\n\nBefore you can move away, the animal lowers its body and lunges toward you. You brace yourself and try to avoid its attack.",
     "choices": [
       {
-        "text": "Try to dodge the wolf",
-        "nextNodeId": "act1-04-cultist-attack",
-        "winNextNodeId": "act1-03a-dodge-success",
-        "loseNextNodeId": "act1-03b-dodge-fail",
+        "text": "Attempt to dodge the attack.",
+        "nextNodeId": "MS03-S",
+        "winNextNodeId": "MS03-S",
+        "loseNextNodeId": "MS03-F",
         "rollStat": "dex",
         "baseChance": 40,
         "difficulty": 1,
         "failHpChange": -1
-      },
-      {
-        "text": "Stand your ground and fight!",
-        "nextNodeId": "act1-04-cultist-attack",
-        "winNextNodeId": "act1-03c-fight-win",
-        "loseNextNodeId": "act1-03d-fight-lose",
-        "enemyId": "goblin-1"
       }
     ]
   },
   {
-    "id": "act1-03a-dodge-success",
-    "title": "Clean Escape",
-    "narrativeText": "You roll aside just as jaws snap at empty air. \"Whoa—didn't know I could pull that off.\" Unharmed, you slip past and keep moving.",
+    "id": "MS03-S",
+    "title": "A Narrow Escape",
+    "narrativeText": "You quickly move aside as the wolf leaps toward you. The animal misses its target and lands in the snow, giving you a brief moment to recover your balance.\n\nYour heart pounds as you steady your weapon. The wolf turns toward you again, and you prepare to defend yourself.\n\nThe wolf blocks the road back to camp. As it prepares to attack again, you steady your footing and stand your ground.",
     "choices": [
       {
-        "text": "Keep moving",
-        "nextNodeId": "act1-04-cultist-attack"
+        "text": "Engage in Combat",
+        "nextNodeId": "MS03-V",
+        "winNextNodeId": "MS03-V",
+        "loseNextNodeId": "MS03-D",
+        "enemyId": "wild-wolf-1"
       }
     ]
   },
   {
-    "id": "act1-03b-dodge-fail",
-    "title": "Narrowly Escaped",
-    "narrativeText": "Claws graze your side as you trip into the brush. You desperately run away—luckily, you manage to get away before it catches you.",
+    "id": "MS03-F",
+    "title": "A Painful Mistake",
+    "narrativeText": "You react too slowly, allowing the wolf's claws to scratch your arm. You stumble backward and struggle to regain your balance.\n\nThe sharp pain makes it harder to concentrate, but you manage to keep hold of your weapon. The wolf circles you before its next attack.\n\nThe wolf blocks the road back to camp. As it prepares to attack again, you steady your footing and stand your ground.",
     "choices": [
       {
-        "text": "Catch your breath and move on",
-        "nextNodeId": "act1-04-cultist-attack"
+        "text": "Engage in Combat",
+        "nextNodeId": "MS03-V",
+        "winNextNodeId": "MS03-V",
+        "loseNextNodeId": "MS03-D",
+        "enemyId": "wild-wolf-1"
       }
     ]
   },
   {
-    "id": "act1-03c-fight-win",
-    "title": "Threat Defeated",
-    "narrativeText": "Your final hit brings it down in the dirt. \"That was close.\" You steady your stance and continue down the road.",
+    "id": "MS03-V",
+    "title": "The Wolf Defeated",
+    "narrativeText": "After a difficult struggle, you manage to defeat the wild wolf. The animal falls still in the snow, and the silence returns to the forest.\n\nYour hands tremble as you gather your belongings. You have survived your first fight, but the experience reminds you how dangerous the journey will be.",
     "choices": [
       {
         "text": "Continue",
-        "nextNodeId": "act1-04-cultist-attack"
+        "nextNodeId": "MS04"
       }
     ]
   },
   {
-    "id": "act1-03d-fight-lose",
-    "title": "Battered Retreat",
-    "narrativeText": "Forced back against the roadside, you scramble upright and desperately run away. Luckily, you manage to get away into the trees.",
-    "choices": [
-      {
-        "text": "Limp onward",
-        "nextNodeId": "act1-04-cultist-attack"
-      }
-    ]
+    "id": "MS03-D",
+    "title": "Lost in the Forest",
+    "narrativeText": "The wild wolf overwhelms your defenses. Exhausted and unable to fight back, you collapse onto the frozen ground.\n\nThe forest grows quiet around you as your remaining strength fades.\n\nYour journey ends before you can stop the darkness threatening the remaining kingdoms. The fate of Eldoria remains uncertain.",
+    "choices": []
   },
   {
-    "id": "act1-04-cultist-attack",
-    "title": "Cultist Attack",
-    "narrativeText": "You hear cultists talking about a survivor's camp they found—and their current attack on it.",
+    "id": "MS04",
+    "title": "The Fallen Camp",
+    "narrativeText": "As you approach the survivors' camp, distant screams echo through the forest. Thick smoke rises above the trees, carrying the smell of burning wood.\n\nYou recognize figures wearing the same dark clothing as the cultists responsible for the destruction of Valtheris. The Ashen Order has discovered the camp.\n\nThe people who offered you shelter are now in danger, but returning could place your own life at risk. A nearby road leading toward the kingdom's border remains open.",
     "choices": [
       {
-        "text": "Go back to the camp",
-        "nextNodeId": "act1-05a-camp-empty"
+        "text": "Return to the survivors' camp.",
+        "nextNodeId": "MS04-A"
       },
       {
-        "text": "Escape on your own",
-        "nextNodeId": "act1-05b-escape-alone"
+        "text": "Avoid the danger and continue toward the kingdom's border.",
+        "nextNodeId": "MS04-B"
       }
     ]
   },
   {
-    "id": "act1-05a-camp-empty",
-    "title": "The Empty Camp",
-    "narrativeText": "You find the camp empty, filled with dead bodies. You were too late.",
+    "id": "MS04-A",
+    "title": "The Lost Survivors",
+    "narrativeText": "You rush toward the camp, hoping that some of the survivors have managed to escape. However, by the time you arrive, the screams have faded into silence.\n\nBurned shelters and scattered belongings cover the ground. The survivors lie motionless among the ruins, and the cultists have already disappeared. You recognize some of the faces that welcomed you earlier. The camp that once offered warmth and protection has become another reminder of everything Valtheris has lost.\n\nAn abandoned shovel and a few remaining supplies lie nearby.",
     "choices": [
       {
-        "text": "Bury them",
-        "nextNodeId": "act1-06-cry-for-help"
+        "text": "Give the fallen survivors a proper burial.",
+        "nextNodeId": "MS04-A1"
       },
       {
-        "text": "Take their belongings",
-        "nextNodeId": "act1-06-cry-for-help",
+        "text": "Collect the remaining supplies and leave.",
+        "nextNodeId": "MS04-A2",
         "goldChange": 15
       }
     ]
   },
   {
-    "id": "act1-05b-escape-alone",
-    "title": "Escape on Your Own",
-    "narrativeText": "You decide not to risk going back and slip away through the shadows toward the border.",
+    "id": "MS04-A1",
+    "title": "A Final Farewell",
+    "narrativeText": "You gather the fallen survivors and bury them near the remains of the camp. Using scattered stones and broken pieces of wood, you make simple markers to honor their lives.\n\nYou remember the kindness they showed when you had nothing. With a heavy heart, you leave the camp and follow the road toward the border.\n\nAs you follow the road toward the border, a weak voice draws your attention. A wounded traveler rests against a fallen tree, unable to stand without support. They explain that cultists attacked their group during the escape from Valtheris.\n\nDistant sounds suggest that patrols may still be searching the area. Helping the traveler could delay your own journey to safety.",
     "choices": [
       {
-        "text": "Keep moving",
-        "nextNodeId": "act1-06-cry-for-help"
-      }
-    ]
-  },
-  {
-    "id": "act1-06-cry-for-help",
-    "title": "Cry for Help",
-    "narrativeText": "You hear a desperate cry for help ahead.",
-    "choices": [
-      {
-        "text": "Help them",
-        "nextNodeId": "act1-07-escape-kingdom",
-        "grantItemId": "small-health-potion-1",
-        "itemType": "Consumable"
+        "text": "Attempt to help the wounded traveler.",
+        "nextNodeId": "MS05-S",
+        "winNextNodeId": "MS05-S",
+        "loseNextNodeId": "MS05-F",
+        "rollStat": "str",
+        "baseChance": 40,
+        "difficulty": 1,
+        "failHpChange": 0
       },
       {
-        "text": "Abandon them",
-        "nextNodeId": "act1-07-escape-kingdom"
+        "text": "Continue toward the border.",
+        "nextNodeId": "MS05-B"
       }
     ]
   },
   {
-    "id": "act1-07-escape-kingdom",
-    "title": "Successfully Escaped the Kingdom",
-    "narrativeText": "You made it out of the falling kingdom.",
+    "id": "MS04-A2",
+    "title": "Survival Comes First",
+    "narrativeText": "You search the remains of the camp and discover a small pouch of gold among the scattered belongings. The sight of the fallen survivors troubles you, but staying could put your life in danger. You gather the supplies and leave.\n\nAs you follow the road toward the border, a weak voice draws your attention. A wounded traveler rests against a fallen tree, unable to stand without support. They explain that cultists attacked their group during the escape from Valtheris.\n\nDistant sounds suggest that patrols may still be searching the area. Helping the traveler could delay your own journey to safety.",
+    "choices": [
+      {
+        "text": "Attempt to help the wounded traveler.",
+        "nextNodeId": "MS05-S",
+        "winNextNodeId": "MS05-S",
+        "loseNextNodeId": "MS05-F",
+        "rollStat": "str",
+        "baseChance": 40,
+        "difficulty": 1,
+        "failHpChange": 0
+      },
+      {
+        "text": "Continue toward the border.",
+        "nextNodeId": "MS05-B"
+      }
+    ]
+  },
+  {
+    "id": "MS04-B",
+    "title": "Escape on Your Own",
+    "narrativeText": "Knowing that you are not strong enough to confront the cultists, you turn away from the camp and follow the road toward the border. Smoke rises behind you as the cries fade. You do not know whether the survivors managed to escape.\n\nAs you follow the road toward the border, a weak voice draws your attention. A wounded traveler rests against a fallen tree, unable to stand without support. They explain that cultists attacked their group during the escape from Valtheris.\n\nDistant sounds suggest that patrols may still be searching the area. Helping the traveler could delay your own journey to safety.",
+    "choices": [
+      {
+        "text": "Attempt to help the wounded traveler.",
+        "nextNodeId": "MS05-S",
+        "winNextNodeId": "MS05-S",
+        "loseNextNodeId": "MS05-F",
+        "rollStat": "str",
+        "baseChance": 40,
+        "difficulty": 1,
+        "failHpChange": 0
+      },
+      {
+        "text": "Continue toward the border.",
+        "nextNodeId": "MS05-B"
+      }
+    ]
+  },
+  {
+    "id": "MS05-S",
+    "title": "A Helping Hand",
+    "narrativeText": "You carefully support the wounded traveler and help them reach a sheltered spot away from the main road. Grateful for your assistance, the traveler offers you a portion of traveler’s rations from their remaining supplies and wishes you a safe journey.\n\nFarther along the road, several abandoned wagons block the narrow passage. You approach cautiously, hoping to find supplies, but an armed bandit steps out and demands your belongings.\n\nThe bandit moves toward you, leaving no safe way past the wagons. You raise your weapon and prepare to defend yourself.",
+    "choices": [
+      {
+        "text": "Engage in Combat",
+        "nextNodeId": "MS05-A-V",
+        "winNextNodeId": "MS05-A-V",
+        "loseNextNodeId": "MS05-A-D",
+        "enemyId": "bandit-1",
+        "grantItemId": "travelers-rations-1",
+        "itemType": "Consumable"
+      }
+    ]
+  },
+  {
+    "id": "MS05-F",
+    "title": "Beyond Your Strength",
+    "narrativeText": "Despite your efforts, you cannot carry the injured traveler to safety. As the sounds of approaching danger grow louder, you are forced to leave the traveler behind and continue toward the border.\n\nFarther along the road, several abandoned wagons block the narrow passage. You approach cautiously, hoping to find supplies, but an armed bandit steps out and demands your belongings.\n\nThe bandit moves toward you, leaving no safe way past the wagons. You raise your weapon and prepare to defend yourself.",
+    "choices": [
+      {
+        "text": "Engage in Combat",
+        "nextNodeId": "MS05-A-V",
+        "winNextNodeId": "MS05-A-V",
+        "loseNextNodeId": "MS05-A-D",
+        "enemyId": "bandit-1"
+      }
+    ]
+  },
+  {
+    "id": "MS05-B",
+    "title": "Leaving the Traveler Behind",
+    "narrativeText": "You continue along the road, leaving the wounded traveler behind. Their voice gradually fades into the distance as you focus on reaching safety before the cultists discover your location.\n\nFarther along the road, several abandoned wagons block the narrow passage. You approach cautiously, hoping to find supplies, but an armed bandit steps out and demands your belongings.\n\nThe bandit moves toward you, leaving no safe way past the wagons. You raise your weapon and prepare to defend yourself.",
+    "choices": [
+      {
+        "text": "Engage in Combat",
+        "nextNodeId": "MS05-A-V",
+        "winNextNodeId": "MS05-A-V",
+        "loseNextNodeId": "MS05-A-D",
+        "enemyId": "bandit-1"
+      }
+    ]
+  },
+  {
+    "id": "MS05-A-V",
+    "title": "The Road to Drakemoor",
+    "narrativeText": "You overcome the bandit's attacks and defeat your opponent. While searching the abandoned wagons, you discover a small amount of gold among the stolen belongings. You collect it and continue toward the border.\n\nAfter a long journey through the mountains, you leave the frozen lands of Valtheris behind. In the distance, towering stone walls rise above the rugged landscape. You have reached Drakemoor.\n\nSoldiers inspect travelers at the gates while refugees share stories of destroyed villages. Beyond the walls, the ordinary sounds of merchants and citizens remind you of the life you once knew. For the first time since escaping Valtheris, you find temporary safety.",
+    "choices": [
+      {
+        "text": "Continue",
+        "nextNodeId": "MS07",
+        "goldChange": 10
+      }
+    ]
+  },
+  {
+    "id": "MS05-A-D",
+    "title": "A Road Left Unfinished",
+    "narrativeText": "The bandit overwhelms your defenses and knocks you to the ground. Your belongings are taken, and your strength slowly fades before you can reach safety.\n\nYour journey ends on the roadside, before you can reach the safety of another kingdom.\n\nYour journey ends before you can stop the darkness threatening the remaining kingdoms. The fate of Eldoria remains uncertain.",
+    "choices": []
+  },
+  {
+    "id": "MS07",
+    "title": "The Resistance",
+    "narrativeText": "You walk through the crowded streets of Drakemoor, passing merchants, soldiers, and refugees searching for shelter.\n\nNear the central square, a militia captain stands before a gathering of citizens. Recent patrols have discovered a suspected cultist hideout near the kingdom. The militia fears that Drakemoor could become the next target if the Ashen Order continues its activities.\n\nVolunteers are being recruited to investigate the hideout and prevent another attack. As you listen, memories of Valtheris and the dangers you encountered during your escape return to your mind.",
+    "choices": [
+      {
+        "text": "Join the militia.",
+        "nextNodeId": "MS07-A"
+      },
+      {
+        "text": "Refuse the offer and continue independently.",
+        "nextNodeId": "MS07-B"
+      }
+    ]
+  },
+  {
+    "id": "MS07-A",
+    "title": "Joining the Militia",
+    "narrativeText": "You volunteer to assist the militia. The captain welcomes you and explains that a suspected cultist hideout lies beyond the kingdom's walls. After receiving directions, you prepare to investigate. For the first time, your journey becomes more than an attempt to survive.\n\nYou follow a secluded road beyond Drakemoor until you reach an abandoned stone structure. A hooded cultist wearing the Ashen Order's symbol guards the entrance. The cultist notices you and draws a weapon before you can pass.\n\nRemembering the destruction of Valtheris, you prepare to defend yourself.",
+    "choices": [
+      {
+        "text": "Engage in Combat",
+        "nextNodeId": "MS07-C-V",
+        "winNextNodeId": "MS07-C-V",
+        "loseNextNodeId": "MS07-C-D",
+        "enemyId": "cultist-1"
+      }
+    ]
+  },
+  {
+    "id": "MS07-B",
+    "title": "Forced Involvement",
+    "narrativeText": "You decide against joining the militia and continue exploring Drakemoor. Near the outskirts, suspicious figures catch your attention. You recognize the symbol carried by the attackers of Valtheris and follow them, worried that another attack may be approaching.\n\nYou follow a secluded road beyond Drakemoor until you reach an abandoned stone structure. A hooded cultist wearing the Ashen Order's symbol guards the entrance. The cultist notices you and draws a weapon before you can pass.\n\nRemembering the destruction of Valtheris, you prepare to defend yourself.",
+    "choices": [
+      {
+        "text": "Engage in Combat",
+        "nextNodeId": "MS07-C-V",
+        "winNextNodeId": "MS07-C-V",
+        "loseNextNodeId": "MS07-C-D",
+        "enemyId": "cultist-1"
+      }
+    ]
+  },
+  {
+    "id": "MS07-C-V",
+    "title": "Secrets of the Hideout",
+    "narrativeText": "You overcome the cultist's attacks and watch your opponent fall. The road grows quiet, and you make your way through the entrance to the abandoned stone structure.\n\nInside, faint candlelight illuminates empty crates, scattered papers, and unfamiliar markings. You examine a broken cage and notes referring to creatures affected by a mysterious corruption.\n\nA heavy sound echoes from the passage ahead. The Ashen Order appears to be experimenting with something dangerous. You secure your equipment and prepare to investigate the source of the noise.",
+    "choices": [
+      {
+        "text": "Continue",
+        "nextNodeId": "MS08"
+      }
+    ]
+  },
+  {
+    "id": "MS07-C-D",
+    "title": "Silence on the Road",
+    "narrativeText": "The cultist's attacks gradually weaken your defenses. Despite your efforts to stand your ground, another powerful strike brings you to your knees.\n\nYour strength fades before you can reach the hideout and discover what the Ashen Order is planning.\n\nYour journey ends before you can stop the darkness threatening the remaining kingdoms. The fate of Eldoria remains uncertain.",
+    "choices": []
+  },
+  {
+    "id": "MS08",
+    "title": "Fight 04: Corrupted Beast",
+    "narrativeText": "The passage leads into a chamber where broken chains hang from the walls. A large beast emerges from the darkness, its body covered in dark markings and its eyes glowing faintly.\n\nThe creature roars and strikes the stone floor, shaking the chamber. Behind it, a doorway leads farther into the hideout, where the remaining documents may be stored.\n\nUnable to pass safely, you prepare to confront the beast.",
+    "choices": [
+      {
+        "text": "Engage in Combat",
+        "nextNodeId": "MS08-V",
+        "winNextNodeId": "MS08-V",
+        "loseNextNodeId": "MS08-D",
+        "enemyId": "corrupted-beast-1"
+      }
+    ]
+  },
+  {
+    "id": "MS08-V",
+    "title": "The Beast Defeated — A Moment of Rest",
+    "narrativeText": "After a difficult confrontation, the corrupted beast finally collapses. The chamber grows quiet as the strange glow surrounding the creature fades.\n\nYou discover a small collection of supplies among the scattered belongings. Your previous battles have left you exhausted, and the quiet chamber offers a brief opportunity to recover.\n\nThe room beyond appears empty, and several documents lie on a table. There is still work to do, but you have a moment to rest before continuing.",
+    "choices": [
+      {
+        "text": "Rest briefly before continuing.",
+        "nextNodeId": "MS08-R1",
+        "hpChange": 1
+      },
+      {
+        "text": "Proceed directly to the inner chamber.",
+        "nextNodeId": "MS08-R2"
+      }
+    ]
+  },
+  {
+    "id": "MS08-D",
+    "title": "Defeat in the Hideout",
+    "narrativeText": "Your strength gradually fades as the corrupted beast overwhelms your defenses. Despite your attempts to fight back, its powerful attacks leave you unable to stand.\n\nYou collapse in the chamber, just beyond the door that might have revealed the truth.\n\nYour journey ends before you can stop the darkness threatening the remaining kingdoms. The fate of Eldoria remains uncertain.",
+    "choices": []
+  },
+  {
+    "id": "MS08-R1",
+    "title": "Rest and Recover",
+    "narrativeText": "You sit in a quiet corner of the chamber and take a moment to catch your breath. After tending to your injuries, you feel some of your strength returning.\n\nWhen you are ready, you gather your equipment and approach the room beyond the passage.",
+    "choices": [
+      {
+        "text": "Continue",
+        "nextNodeId": "MS09"
+      }
+    ]
+  },
+  {
+    "id": "MS08-R2",
+    "title": "Press Forward",
+    "narrativeText": "You gather your equipment without stopping to rest. Although the previous battles have left you tired, you remain determined to discover what the cultists are hiding.\n\nYou walk through the narrow passage, hoping the next room will finally provide answers.",
+    "choices": [
+      {
+        "text": "Continue",
+        "nextNodeId": "MS09"
+      }
+    ]
+  },
+  {
+    "id": "MS09",
+    "title": "The Hidden Truth and the Final Confrontation",
+    "narrativeText": "Inside the inner chamber, you examine the documents left by the Ashen Order. The reports describe the Four Seals, ancient sources of power connected to the kingdoms of Eldoria. The Order seeks to awaken the Hollow King and restore his strength through the remaining seals.\n\nA map points to an old shrine beyond Drakemoor, where the awakening has already begun. According to the recovered document, the Hollow King has not yet regained his full power. You return to the kingdom and warn the militia, then follow the map toward the shrine.\n\nRuined stone pillars rise before you, and a dark light shines through the trees. Remembering Valtheris and the lives lost along the way, you realize that your journey is no longer just about survival. The future of Eldoria is at stake.",
+    "choices": [
+      {
+        "text": "Continue",
+        "nextNodeId": "MS08-A"
+      }
+    ]
+  },
+  {
+    "id": "MS08-A",
+    "title": "Fight 05: Hollow King",
+    "narrativeText": "You enter the ruined shrine and find a dark figure standing before an ancient altar. His broken crown and the power gathering around him leave little doubt that this is the Hollow King.\n\nThe ritual is incomplete, but his presence alone fills the chamber with a heavy silence. As he turns toward you, the shadows around the altar begin to move.\n\nYou grip your weapon and remember the journey that brought you here. The Hollow King must be stopped before his power is fully restored. You stand your ground and prepare for the final battle.",
+    "choices": [
+      {
+        "text": "Engage in Combat",
+        "nextNodeId": "MS10-END",
+        "winNextNodeId": "MS10-END",
+        "loseNextNodeId": "MS08-A-D",
+        "enemyId": "hollow-king-1"
+      }
+    ]
+  },
+  {
+    "id": "MS10-END",
+    "title": "The Dawn of Eldoria",
+    "narrativeText": "The battle pushes your strength and determination to their limits. You endure the Hollow King's attacks and overcome his defenses while his power is still incomplete. As he falls, darkness fades from the altar, and the ruined shrine grows silent.\n\nYou return to Drakemoor with news of the Hollow King's defeat. The remaining kingdoms have a chance to rebuild, and the people welcome you as someone who stood against the darkness. Though Valtheris cannot be restored overnight, its memory lives on in those who survived.\n\nYour journey began with nothing but the will to live. Through courage, difficult decisions, and perseverance, you have become a hero of Eldoria.",
+    "choices": []
+  },
+  {
+    "id": "MS08-A-D",
+    "title": "The Last Hope Falls",
+    "narrativeText": "The Hollow King's power overwhelms your defenses. You fight with everything you have left, but your strength fades before you can stop the ritual.\n\nAs you collapse beside the altar, darkness spreads across the shrine. You remember the people you met along your journey and the hope that carried you this far.\n\nYour adventure ends here. The remaining kingdoms must face the growing darkness without you, and the fate of Eldoria remains uncertain.",
     "choices": []
   }
 ]
