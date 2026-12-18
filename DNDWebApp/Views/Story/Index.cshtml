@@ -34,6 +34,7 @@
 }
 
 <div class="story-play-page">
+    <div id="story-rat-roam" class="story-rat-roam" aria-hidden="true"></div>
     <header class="story-hud">
         <div class="story-player-bar">
             <div class="story-player-stats">
@@ -42,23 +43,23 @@
                 </div>
                 <div class="story-stat-card story-health-card">
                     <img src="~/images/icons/Green Orb - player health.png" alt="" aria-hidden="true" />
-                    <span><small>Health</small><strong>@ViewBag.CurrentHp / @ViewBag.MaxHp</strong></span>
+                    <span><small>Health</small><strong data-player-stat="health">@ViewBag.CurrentHp / @ViewBag.MaxHp</strong></span>
                 </div>
                 <div class="story-stat-card">
                     <img src="~/images/icons/Strength.png" alt="" aria-hidden="true" />
-                    <span><small>STR</small><strong>@(ViewBag.PlayerStrength ?? 0)</strong></span>
+                    <span><small>STR</small><strong data-player-stat="strength">@(ViewBag.PlayerStrength ?? 0)</strong></span>
                 </div>
                 <div class="story-stat-card">
                     <img src="~/images/icons/DEXTERITY.png" alt="" aria-hidden="true" />
-                    <span><small>DEX</small><strong>@(ViewBag.PlayerDexterity ?? 0)</strong></span>
+                    <span><small>DEX</small><strong data-player-stat="dexterity">@(ViewBag.PlayerDexterity ?? 0)</strong></span>
                 </div>
                 <div class="story-stat-card">
                     <img src="~/images/icons/INTELLIGENCE%20.png" alt="" aria-hidden="true" />
-                    <span><small>INT</small><strong>@(ViewBag.PlayerIntelligence ?? 0)</strong></span>
+                    <span><small>INT</small><strong data-player-stat="intelligence">@(ViewBag.PlayerIntelligence ?? 0)</strong></span>
                 </div>
                 <div class="story-stat-card">
                     <img src="~/images/icons/CONSTITUTION.png" alt="" aria-hidden="true" />
-                    <span><small>CON</small><strong>@(ViewBag.PlayerConstitution ?? 0)</strong></span>
+                    <span><small>CON</small><strong data-player-stat="constitution">@(ViewBag.PlayerConstitution ?? 0)</strong></span>
                 </div>
             </div>
             <strong class="story-player-name">@ViewBag.PlayerName</strong>
@@ -348,4 +349,5 @@ else
 @section Scripts {
     <script src="~/js/fight-scene.js" asp-append-version="true"></script>
     <script src="~/js/inventory-popup.js" asp-append-version="true"></script>
+    <script src="~/js/story-rats.js" asp-append-version="true"></script>
 }

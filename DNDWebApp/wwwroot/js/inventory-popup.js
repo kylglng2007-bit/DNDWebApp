@@ -20,6 +20,22 @@
         if (panel) document.getElementById("inventory-coin-count").textContent = panel.dataset.inventoryGold;
     };
 
+    const syncPlayerStats = panel => {
+        const values = {
+            health: panel.dataset.playerHealth,
+            strength: panel.dataset.playerStrength,
+            dexterity: panel.dataset.playerDexterity,
+            intelligence: panel.dataset.playerIntelligence,
+            constitution: panel.dataset.playerConstitution
+        };
+        for (const [stat, value] of Object.entries(values)) {
+            const element = document.querySelector(`[data-player-stat="${stat}"]`);
+            if (value === undefined || !element) return false;
+            element.textContent = value;
+        }
+        return true;
+    };
+
     const getSlotLabel = slot => {
         if (slot.startsWith("bag:")) return `Bag Slot ${slot.slice(4)}`;
         if (slot === "weapon") return "Weapon Slot";
@@ -56,12 +72,17 @@
         try {
             const response = await fetch(modal.dataset.panelUrl, {
                 headers: { "X-Requested-With": "XMLHttpRequest" },
-                credentials: "same-origin"
+                credentials: "same-origin",
+                cache: "no-store"
             });
             if (!response.ok) throw new Error("Inventory could not be loaded. Please try again.");
             const panelHtml = await response.text();
             content.innerHTML = panelHtml;
             syncCoins();
+            const playerPanel = content.querySelector("[data-player-health]");
+            if (playerPanel && !syncPlayerStats(playerPanel)) {
+                throw new Error("Inventory loaded, but player stats could not be refreshed.");
+            }
             return true;
         } catch (error) {
             if (!content.querySelector(".inventory-panel, .inventory-empty-state")) {

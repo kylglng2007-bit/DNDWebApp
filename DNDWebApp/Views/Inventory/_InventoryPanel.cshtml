@@ -9,7 +9,7 @@
 }
 else
 {
-    <div class="inventory-panel" data-inventory-gold="@Model.Gold">
+    <div class="inventory-panel" data-inventory-gold="@Model.Gold" data-player-health="@Model.CurrentHp / @Model.MaxHp" data-player-strength="@Model.Strength" data-player-dexterity="@Model.Dexterity" data-player-intelligence="@Model.Intelligence" data-player-constitution="@Model.Constitution">
         <form asp-action="Move" method="post" data-inventory-move hidden>
             @Html.AntiForgeryToken()
         </form>

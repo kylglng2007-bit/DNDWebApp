@@ -285,6 +285,20 @@
     white-space: nowrap;
 }
 
+.story-save-details > span:first-child {
+    align-items: flex-start;
+    flex-direction: column;
+}
+
+.story-save-details > span:first-child strong {
+    max-width: 100%;
+    overflow: visible;
+    text-align: left;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .story-action-copy {
     display: flex;
     flex-direction: column;

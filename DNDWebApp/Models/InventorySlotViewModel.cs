@@ -21,6 +21,10 @@
         public int Gold { get; set; }
         public int CurrentHp { get; set; }
         public int MaxHp { get; set; }
+        public int Strength { get; set; }
+        public int Dexterity { get; set; }
+        public int Intelligence { get; set; }
+        public int Constitution { get; set; }
         public List<InventorySlotViewModel> Bag { get; set; } = [];
         public InventorySlotViewModel? WeaponSlot { get; set; }
         public InventorySlotViewModel? ArmorSlot { get; set; }

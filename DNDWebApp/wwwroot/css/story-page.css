@@ -25,6 +25,53 @@
     background-size: 64px 64px;
 }
 
+.story-rat-roam {
+    position: fixed;
+    z-index: 15;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.story-rat {
+    position: absolute;
+    width: 72px;
+    height: 54px;
+    object-fit: contain;
+    image-rendering: auto;
+    transform-origin: center bottom;
+    scale: var(--rat-depth, 1);
+    will-change: left, top, translate, scale, transform;
+}
+
+.story-rat.is-jumping-front { animation: story-rat-jump-front 540ms ease-in-out; }
+.story-rat.is-jumping-back { animation: story-rat-jump-back 540ms ease-in-out; }
+.story-rat.is-fighting { animation: story-rat-scrap 180ms steps(2, end) infinite alternate; }
+.story-rat.is-twitching { animation: story-rat-twitch 80ms steps(2, end) 4; }
+.story-rat.is-jumping-front.is-twitching { animation: story-rat-jump-front 540ms ease-in-out, story-rat-twitch 80ms steps(2, end) 4; }
+.story-rat.is-jumping-back.is-twitching { animation: story-rat-jump-back 540ms ease-in-out, story-rat-twitch 80ms steps(2, end) 4; }
+.story-rat.is-fighting.is-twitching { animation: story-rat-scrap 180ms steps(2, end) infinite alternate, story-rat-twitch 80ms steps(2, end) 4; }
+
+@keyframes story-rat-twitch {
+    from { scale: .95; }
+    to { scale: 1.05; }
+}
+
+@keyframes story-rat-jump-front {
+    0%, 100% { translate: 0 0; scale: var(--rat-depth, 1); }
+    45% { translate: 0 -38px; scale: 1.3; }
+}
+
+@keyframes story-rat-jump-back {
+    0%, 100% { translate: 0 0; scale: var(--rat-depth, 1); }
+    45% { translate: 0 -22px; scale: .72; }
+}
+
+@keyframes story-rat-scrap {
+    from { translate: -5px 0; rotate: -8deg; }
+    to { translate: 5px -2px; rotate: 8deg; }
+}
+
 .story-hud {
     position: sticky;
     top: 0;
@@ -430,6 +477,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .story-rat-roam { display: none; }
     .story-progress-fill,
     .story-choice-button,
     .story-continue-button { transition: none; }

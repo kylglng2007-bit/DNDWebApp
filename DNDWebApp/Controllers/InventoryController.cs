@@ -42,6 +42,10 @@ namespace DNDWebApp.Controllers
                 Gold = player?.Gold ?? 0,
                 CurrentHp = player?.CurrentHp ?? 0,
                 MaxHp = player?.MaxHp ?? 0,
+                Strength = player?.Str ?? 0,
+                Dexterity = player?.Dex ?? 0,
+                Intelligence = player?.Int ?? 0,
+                Constitution = player?.Con ?? 0,
                 Bag = Enumerable.Range(1, 8)
                     .Select(slotNumber => BuildSlotViewModel(slotNumber, rows.GetValueOrDefault(slotNumber)))
                     .ToList(),
@@ -62,7 +66,27 @@ namespace DNDWebApp.Controllers
         {
             var userId = GetCurrentUserId();
             bool used = !string.IsNullOrEmpty(userId) && _inventoryService.UseConsumable(userId, slotNumber);
-            return MutationResult(used, "Item used.", "Could not use that item.");
+            if (!used)
+                return MutationResult(false, "Item used.", "Could not use that item.");
+
+            var player = _context.Player.FirstOrDefault(candidate => candidate.UserId == userId);
+            if (player is null)
+                return StatusCode(500, new { success = false, message = "The item was used, but player stats could not be refreshed." });
+
+            return Json(new
+            {
+                success = true,
+                message = "Item used.",
+                player = new
+                {
+                    currentHp = player.CurrentHp,
+                    maxHp = player.MaxHp,
+                    strength = player.Str,
+                    dexterity = player.Dex,
+                    intelligence = player.Int,
+                    constitution = player.Con
+                }
+            });
         }
 
         [HttpPost]
