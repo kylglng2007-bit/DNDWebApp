@@ -3,11 +3,25 @@
     ViewData["Title"] = Model.Title;
     var chances = ViewBag.Chances as List<int?>;
     var winChances = ViewBag.WinChances as List<int?>;
-
     var hasPendingCombat = TempData["PendingCombatChoiceIndex"] != null && TempData["PendingCombatNextNodeId"] != null;
     var pendingIndex = hasPendingCombat ? Convert.ToInt32(TempData["PendingCombatChoiceIndex"]) : 0;
     var pendingNextNodeId = TempData["PendingCombatNextNodeId"]?.ToString() ?? "";
     var pendingChoiceText = TempData["PendingCombatChoiceText"]?.ToString() ?? "Combat Encounter";
+    var combatJson = TempData["CombatResultJson"]?.ToString();
+    var hasCombatResult = !string.IsNullOrWhiteSpace(combatJson);
+    var autoOpenFight = hasPendingCombat || hasCombatResult;
+    var combatRoll = TempData["CombatRoll"]?.ToString();
+    var combatRollMode = TempData["CombatRollMode"]?.ToString();
+    var combatMultiplier = TempData["CombatMultiplier"]?.ToString();
+    var fightPlayerMaxHp = hasCombatResult ? TempData["CombatPlayerMaxHp"] : ViewBag.FightPlayerMaxHp;
+    var fightEnemyMaxHp = hasCombatResult ? TempData["CombatEnemyMaxHp"] : ViewBag.FightEnemyMaxHp;
+    var fightPlayerAttack = hasCombatResult ? TempData["CombatPlayerAttack"] : ViewBag.FightPlayerAttack;
+    var fightEnemyAttack = hasCombatResult ? TempData["CombatEnemyAttack"] : ViewBag.FightEnemyAttack;
+}
+
+@section Styles {
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&amp;family=Silkscreen:wght@400;700&amp;display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/fight-scene.css" asp-append-version="true" />
 }
 
 <h1>@Model.Title</h1>
@@ -60,110 +74,7 @@
     </div>
 }
 
-@if (TempData["CombatResultJson"] != null)
-{
-    var combatJson = TempData["CombatResultJson"]!.ToString()!;
 
-    <div id="combat-box" class="border rounded p-3 mb-3 bg-dark text-light">
-        <h4 class="mb-2">Combat</h4>
-
-        @if (TempData["CombatRoll"] != null)
-        {
-            <p class="small text-warning mb-2">
-                @if (TempData["CombatRollMode"] != null)
-                {
-                    <span>[@TempData["CombatRollMode"]] </span>
-                }
-                Pre-fight roll: <strong>@TempData["CombatRoll"]</strong>
-                @if (TempData["CombatMultiplier"] != null)
-                {
-                    <span> (@TempData["CombatMultiplier"]x)</span>
-                }
-            </p>
-        }
-
-        <!-- Live HP readout -->
-        <div class="d-flex justify-content-between mb-2">
-            <div>
-                <strong id="c-player-name">Player</strong>:
-                <span id="c-player-hp">-</span>
-            </div>
-            <div>
-                <strong id="c-enemy-name">Enemy</strong>:
-                <span id="c-enemy-hp">-</span>
-            </div>
-        </div>
-
-        <!-- Scrolling combat log -->
-        <ul id="combat-log" class="list-unstyled mb-2 small" style="max-height: 220px; overflow-y: auto;"></ul>
-
-        <!-- Hidden until the last event finishes -->
-        <p id="combat-outcome" class="fw-bold mb-0 d-none"></p>
-    </div>
-
-    <script type="text/javascript">
-        (function () {
-            const data = @Html.Raw(combatJson);
-
-            const playerNameEl = document.getElementById("c-player-name");
-            const enemyNameEl = document.getElementById("c-enemy-name");
-            const playerHpEl = document.getElementById("c-player-hp");
-            const enemyHpEl = document.getElementById("c-enemy-hp");
-            const logEl = document.getElementById("combat-log");
-            const outcomeEl = document.getElementById("combat-outcome");
-
-            if (!playerNameEl || !enemyNameEl || !playerHpEl || !enemyHpEl || !logEl || !outcomeEl) {
-                return;
-            }
-
-            // Initial setup
-            playerNameEl.textContent = data.PlayerName;
-            enemyNameEl.textContent = data.EnemyName;
-            playerHpEl.textContent = `${data.PlayerMaxHp} / ${data.PlayerMaxHp} HP`;
-            enemyHpEl.textContent = `${data.EnemyMaxHp} / ${data.EnemyMaxHp} HP`;
-
-            function formatEvent(ev) {
-                const actor = ev.ActorIsPlayer ? data.PlayerName : data.EnemyName;
-                const target = ev.TargetIsPlayer ? data.PlayerName : data.EnemyName;
-                const dmg = Number(ev.DamageAmount).toFixed(2);
-
-                if (ev.EventType === 1) return `${actor} hits ${target} for ${dmg} dmg!`;
-                if (ev.EventType === 2) return `${target} dodged ${actor}'s attack.`;
-                if (ev.EventType === 3) return `${target} has been defeated!`;
-                return `${actor} attacks ${target}...`;
-            }
-
-            // Sort by Order and schedule each event using its Timestamp
-            const events = (data.Events || []).slice().sort(function (a, b) {
-                return a.Order - b.Order;
-            });
-
-            events.forEach(function (ev) {
-                setTimeout(function () {
-                    const li = document.createElement("li");
-                    li.textContent = `[${Number(ev.Timestamp).toFixed(2)}s] ${formatEvent(ev)}`;
-                    logEl.appendChild(li);
-                    logEl.scrollTop = logEl.scrollHeight;
-
-                    const hpText = `${Math.max(0, Number(ev.TargerCurrentHp)).toFixed(2)} / ${ev.TargetMaxHp} HP`;
-                    if (ev.TargetIsPlayer) {
-                        playerHpEl.textContent = hpText;
-                    } else {
-                        enemyHpEl.textContent = hpText;
-                    }
-                }, ev.Timestamp * 1000);
-            });
-
-            // Reveal Victory / Defeat after the final event
-            const finishMs = (Number(data.DurationSeconds) || 0) * 1000 + 300;
-            setTimeout(function () {
-                outcomeEl.classList.remove("d-none");
-                outcomeEl.classList.add(data.PlayerWon ? "text-success" : "text-danger");
-                outcomeEl.textContent = data.PlayerWon ? "Victory!" : "Defeat!";
-            }, finishMs);
-        })();
-    </script>
-}
 
 <p>@Model.NarrativeText</p>
 
@@ -200,3 +111,121 @@ else if (!hasPendingCombat)
 }
 
 <p><a asp-action="Dashboard">Your stories</a></p>
+
+@if (autoOpenFight)
+{
+    <div id="fight-scene-modal" class="fight-modal" aria-hidden="false" data-auto-open="true" data-story-scene="@(hasCombatResult ? TempData["CombatStoryScene"]?.ToString() : Model.Title)" data-weapon-id="@(hasCombatResult ? TempData["CombatWeaponId"]?.ToString() : ViewBag.FightWeaponId)" data-enemy-id="@(hasCombatResult ? TempData["CombatEnemyId"]?.ToString() : ViewBag.FightEnemyId)" data-player-attack="@fightPlayerAttack" data-enemy-attack="@fightEnemyAttack" data-combat-roll-mode="@combatRollMode" data-combat-multiplier="@combatMultiplier" data-has-pending-combat="@hasPendingCombat.ToString().ToLowerInvariant()" data-has-combat-result="@hasCombatResult.ToString().ToLowerInvariant()">
+        <div class="fight-modal-backdrop" data-fight-close></div>
+        <section class="fight-modal-panel" role="dialog" aria-modal="true" aria-labelledby="fight-modal-title" tabindex="-1">
+            <header class="fight-modal-header">
+                <div class="fight-modal-title-group">
+                    <span class="fight-modal-title-mark" aria-hidden="true"></span>
+                    <h2 id="fight-modal-title">Combat Encounter</h2>
+                </div>
+                <button type="button" class="fight-modal-close" data-fight-close aria-label="Close combat window">×</button>
+            </header>
+
+            <div class="fight-health-row">
+                <div class="fight-health-block">
+                    <div class="fight-health-labels">
+                        <span class="fight-health-name" data-fight-player-name>@ViewBag.FightPlayerName</span>
+                        <span class="fight-health-value" data-fight-player-hp>@(hasCombatResult ? fightPlayerMaxHp : ViewBag.FightPlayerCurrentHp) / @fightPlayerMaxHp</span>
+                    </div>
+                    <div class="fight-health-track" role="progressbar" aria-label="Hero health" aria-valuemin="0" aria-valuemax="@fightPlayerMaxHp" aria-valuenow="@(hasCombatResult ? fightPlayerMaxHp : ViewBag.FightPlayerCurrentHp)">
+                        <div class="fight-health-fill" data-fight-player-fill style="width: 100%"></div>
+                    </div>
+                </div>
+                <div class="fight-winrate">
+                    <span>Winrate</span>
+                    <strong><span data-fight-winrate>@ViewBag.FightWinRate</span><small>%</small></strong>
+                </div>
+                <div class="fight-health-block fight-health-block-enemy">
+                    <div class="fight-health-labels">
+                        <span class="fight-health-value" data-fight-enemy-hp>@fightEnemyMaxHp / @fightEnemyMaxHp</span>
+                        <span class="fight-health-name" data-fight-enemy-name>@(hasCombatResult ? TempData["CombatEnemyName"]?.ToString() : ViewBag.FightEnemyName)</span>
+                    </div>
+                    <div class="fight-health-track" role="progressbar" aria-label="Enemy health" aria-valuemin="0" aria-valuemax="@fightEnemyMaxHp" aria-valuenow="@fightEnemyMaxHp">
+                        <div class="fight-health-fill fight-health-fill-enemy" data-fight-enemy-fill style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fight-arena" aria-label="Fighting scene">
+                <img class="fight-scene-background" data-fight-background alt="" aria-hidden="true" hidden />
+                <div class="fight-arena-shade" aria-hidden="true"></div>
+                <div class="fight-arena-status">
+                    <span>JAKD Signed</span>
+                    <strong data-fight-status aria-live="polite">@(hasCombatResult ? "Replaying combat encounter" : "Roll Dice to Start Fight")</strong>
+                </div>
+                <div class="fight-combatants">
+                    <div class="fight-combatant" data-fight-player>
+                        <span class="fight-damage" data-fight-player-damage aria-hidden="true"></span>
+                        <div class="fight-sprite-stage" data-fight-player-stage>
+                            <span class="fight-sprite-fallback" data-fight-player-fallback hidden>H</span>
+                            <img class="fight-sprite" data-fight-player-sprite alt="" />
+                        </div>
+                        <span class="fight-attack-label" data-fight-player-attack>Hero · ATK --</span>
+                    </div>
+                    <span class="fight-arena-divider" aria-hidden="true">VS</span>
+                    <div class="fight-combatant fight-combatant-enemy" data-fight-enemy>
+                        <span class="fight-damage" data-fight-enemy-damage aria-hidden="true"></span>
+                        <div class="fight-sprite-stage" data-fight-enemy-stage>
+                            <span class="fight-sprite-fallback" data-fight-enemy-fallback hidden>@ViewBag.FightEnemyName</span>
+                            <img class="fight-sprite" data-fight-enemy-sprite alt="" hidden />
+                        </div>
+                        <span class="fight-attack-label fight-attack-label-enemy" data-fight-enemy-attack>Enemy · ATK --</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fight-dice-controls">
+                <div class="fight-dice-display">
+                    <div class="fight-die" data-fight-die aria-live="polite">
+                        <span data-fight-die-fallback hidden>d20</span>
+                        <img class="fight-die-image" data-fight-die-image alt="d20 Action Check Dice" />
+                    </div>
+                    <div class="fight-dice-description">
+                        <span class="fight-dice-title">Dice roll 1 - 20</span>
+                        <div class="fight-dice-details">
+                            <span class="fight-roll-result" data-fight-roll-result="@combatRoll" @(hasCombatResult ? "" : "hidden")>@(hasCombatResult ? $"{combatRollMode} · {combatRoll}" : "")</span>
+                            <span class="fight-dice-multiplier" data-fight-dice-multiplier @(hasCombatResult ? "" : "hidden")>Multiplier: @combatMultiplier x</span>
+                            <span class="fight-dice-caption" data-fight-dice-caption>@(hasCombatResult ? $"{combatRollMode} · x{combatMultiplier}" : "Ready to roll")</span>
+                        </div>
+                    </div>
+                </div>
+                @if (hasPendingCombat)
+                {
+                    <div class="fight-modal-actions">
+                        <form asp-controller="Story" asp-action="ResolveCombat" method="post" class="fight-roll-form" data-fight-roll="base">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="choiceIndex" value="@pendingIndex" />
+                            <input type="hidden" name="nextNodeId" value="@pendingNextNodeId" />
+                            <input type="hidden" name="rollDice" value="false" />
+                            <button type="submit" class="fight-button fight-button-secondary">Keep base (10) Dice</button>
+                        </form>
+                        <form asp-controller="Story" asp-action="ResolveCombat" method="post" class="fight-roll-form" data-fight-roll="d20">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="choiceIndex" value="@pendingIndex" />
+                            <input type="hidden" name="nextNodeId" value="@pendingNextNodeId" />
+                            <input type="hidden" name="rollDice" value="true" />
+                            <button type="submit" class="fight-button fight-button-primary">Roll Dice</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+    @if (hasCombatResult)
+    {
+        <button type="button" class="fight-reopen-button" data-fight-reopen hidden>View fight scene</button>
+    }
+}
+
+@if (hasCombatResult)
+{
+    <script type="application/json" id="fight-combat-data">@Html.Raw(combatJson)</script>
+}
+
+@section Scripts {
+    <script src="~/js/fight-scene.js" asp-append-version="true"></script>
+}

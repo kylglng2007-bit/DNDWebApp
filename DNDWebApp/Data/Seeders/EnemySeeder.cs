@@ -7,11 +7,6 @@ namespace DNDWebApp.Data.Seeders
     {
         public static void Seed(DnDContext context)
         {
-            if (context.Enemy.Any())
-            {
-                return; // Already has enemies, don't overwrite tweaks
-            }
-
             var starterEnemies = new List<Enemies>
         {
             new Enemies
@@ -81,8 +76,18 @@ namespace DNDWebApp.Data.Seeders
             }
         };
 
-            context.Enemy.AddRange(starterEnemies);
-            context.SaveChanges();
+            var existingEnemyIds = context.Enemy
+                .Select(enemy => enemy.Id)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var missingEnemies = starterEnemies
+                .Where(enemy => !existingEnemyIds.Contains(enemy.Id))
+                .ToList();
+
+            if (missingEnemies.Count > 0)
+            {
+                context.Enemy.AddRange(missingEnemies);
+                context.SaveChanges();
+            }
         }
     }
 }
