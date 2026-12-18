@@ -407,6 +407,7 @@ public sealed class StoryController : Controller
         TempData.Remove("PendingCombatEnemyId");
         TempData.Remove("PendingCombatChoiceText");
 
+        //Check new change here
         if (!combatResult.PlayerWon)
         {
             player.CurrentHp = Math.Clamp(player.CurrentHp - 1, 0, player.MaxHp);
