@@ -3,6 +3,7 @@ using DNDWebApp.Data.DataBase;
 using DNDWebApp.Data.Seeders;
 using DNDWebApp.Models.CombatModels;
 using DNDWebApp.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,14 +38,31 @@ namespace DNDWebApp
                 options.Password.RequireDigit = true;
                 options.Password.RequireLowercase = true;
                 options.Password.RequireUppercase = true;
-                options.Password.RequireNonAlphanumeric = false;
+                options.Password.RequireNonAlphanumeric = true;
             })
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddDefaultTokenProviders();
+            var appStartedAtUtc = DateTimeOffset.UtcNow;
             builder.Services.ConfigureApplicationCookie(options =>
             {
                 options.LoginPath = "/Account/Login";
                 options.AccessDeniedPath = "/Account/Login";
+
+                var existingPrincipalValidation = options.Events.OnValidatePrincipal;
+                options.Events.OnValidatePrincipal = async context =>
+                {
+                    if (existingPrincipalValidation is not null)
+                        await existingPrincipalValidation(context);
+
+                    if (context.Principal is null || context.Properties.IsPersistent)
+                        return;
+
+                    if (context.Properties.IssuedUtc is null || context.Properties.IssuedUtc < appStartedAtUtc)
+                    {
+                        context.RejectPrincipal();
+                        await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                    }
+                };
             });
             builder.Services.AddAuthorization(options =>
             {

@@ -20,11 +20,13 @@ public sealed class RegisterViewModel
     [Required]
     [DataType(DataType.Password)]
     [MinLength(8, ErrorMessage = "Use at least 8 characters.")]
+    [RegularExpression(@"^(?=.*[^a-zA-Z0-9\s]).+$", ErrorMessage = "Use at least one special character.")]
     [Display(Name = "Password")]
     public string Password { get; set; } = string.Empty;
 
     [Required]
     [DataType(DataType.Password)]
+    [RegularExpression(@"^(?=.*[^a-zA-Z0-9\s]).+$", ErrorMessage = "Use at least one special character.")]
     [Compare(nameof(Password), ErrorMessage = "The passwords do not match.")]
     [Display(Name = "Confirm password")]
     public string ConfirmPassword { get; set; } = string.Empty;
