@@ -450,9 +450,12 @@ public sealed class StoryController : Controller
         {
             targetNodeId = chosenChoice.WinNextNodeId;
         }
-        else if (!combatResult.PlayerWon && !string.IsNullOrWhiteSpace(chosenChoice.LoseNextNodeId))
+        else if (!combatResult.PlayerWon)
         {
-            targetNodeId = chosenChoice.LoseNextNodeId;
+            if (player.CurrentHp <= 0 && !string.IsNullOrWhiteSpace(chosenChoice.LoseNextNodeId))
+                targetNodeId = chosenChoice.LoseNextNodeId;
+            else if (!string.IsNullOrWhiteSpace(chosenChoice.WinNextNodeId))
+                targetNodeId = chosenChoice.WinNextNodeId;
         }
 
         progress!.CurrentNodeId = targetNodeId;
