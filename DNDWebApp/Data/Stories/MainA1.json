@@ -94,8 +94,8 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS03-V",
-        "winNextNodeId": "MS03-V",
+        "nextNodeId": "MS03-REWARD",
+        "winNextNodeId": "MS03-REWARD",
         "loseNextNodeId": "MS03-D",
         "enemyId": "wild-wolf-1"
       }
@@ -108,10 +108,35 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS03-V",
-        "winNextNodeId": "MS03-V",
+        "nextNodeId": "MS03-REWARD",
+        "winNextNodeId": "MS03-REWARD",
         "loseNextNodeId": "MS03-D",
         "enemyId": "wild-wolf-1"
+      }
+    ]
+  },
+  {
+    "id": "MS03-REWARD",
+    "title": "Survivor’s Supplies",
+    "narrativeText": "After the wolf falls, you notice a torn supply pack lodged beneath a fallen branch. Its owner is nowhere to be seen. Inside are a leather vest, a small bottle of healing potion, and a wrapped portion of roasted venison. With the journey ahead still uncertain, you choose one useful supply before leaving the forest.",
+    "choices": [
+      {
+        "text": "Take the Leather Vest",
+        "nextNodeId": "MS03-V",
+        "grantItemId": "leather-vest-1",
+        "itemType": "Armor"
+      },
+      {
+        "text": "Take the Small Health Potion",
+        "nextNodeId": "MS03-V",
+        "grantItemId": "small-health-potion-1",
+        "itemType": "Consumable"
+      },
+      {
+        "text": "Take the Roasted Venison",
+        "nextNodeId": "MS03-V",
+        "grantItemId": "roasted-venison-1",
+        "itemType": "Consumable"
       }
     ]
   },
@@ -233,8 +258,8 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS05-A-V",
-        "winNextNodeId": "MS05-A-V",
+        "nextNodeId": "MS05-REWARD",
+        "winNextNodeId": "MS05-REWARD",
         "loseNextNodeId": "MS05-A-D",
         "enemyId": "bandit-1",
         "grantItemId": "travelers-rations-1",
@@ -249,8 +274,8 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS05-A-V",
-        "winNextNodeId": "MS05-A-V",
+        "nextNodeId": "MS05-REWARD",
+        "winNextNodeId": "MS05-REWARD",
         "loseNextNodeId": "MS05-A-D",
         "enemyId": "bandit-1"
       }
@@ -263,10 +288,35 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS05-A-V",
-        "winNextNodeId": "MS05-A-V",
+        "nextNodeId": "MS05-REWARD",
+        "winNextNodeId": "MS05-REWARD",
         "loseNextNodeId": "MS05-A-D",
         "enemyId": "bandit-1"
+      }
+    ]
+  },
+  {
+    "id": "MS05-REWARD",
+    "title": "The Bandit’s Stolen Goods",
+    "narrativeText": "The bandit falls, leaving the abandoned wagons unguarded. Among the stolen belongings, you discover a well-kept iron dagger, a long bow, and a manual describing techniques for improving agility. You can carry one of these valuable finds as you prepare for the road to Drakemoor.",
+    "choices": [
+      {
+        "text": "Take the Iron Dagger",
+        "nextNodeId": "MS05-A-V",
+        "grantItemId": "iron-dagger-1",
+        "itemType": "Weapon"
+      },
+      {
+        "text": "Take the Long Bow",
+        "nextNodeId": "MS05-A-V",
+        "grantItemId": "long-bow-1",
+        "itemType": "Weapon"
+      },
+      {
+        "text": "Take the Manual of Quickness",
+        "nextNodeId": "MS05-A-V",
+        "grantItemId": "manual-of-quickness-1",
+        "itemType": "Consumable"
       }
     ]
   },
@@ -310,8 +360,8 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS07-C-V",
-        "winNextNodeId": "MS07-C-V",
+        "nextNodeId": "MS07-REWARD",
+        "winNextNodeId": "MS07-REWARD",
         "loseNextNodeId": "MS07-C-D",
         "enemyId": "cultist-1"
       }
@@ -324,10 +374,35 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS07-C-V",
-        "winNextNodeId": "MS07-C-V",
+        "nextNodeId": "MS07-REWARD",
+        "winNextNodeId": "MS07-REWARD",
         "loseNextNodeId": "MS07-C-D",
         "enemyId": "cultist-1"
+      }
+    ]
+  },
+  {
+    "id": "MS07-REWARD",
+    "title": "Spoils of the Ashen Order",
+    "narrativeText": "With the cultist defeated, you search a supply chest near the hideout entrance. A battle axe rests beside a folded cloth tunic, and a weathered tome describes exercises for building strength. You select one item to prepare for whatever lies deeper inside the hideout.",
+    "choices": [
+      {
+        "text": "Take the Battle Axe",
+        "nextNodeId": "MS07-C-V",
+        "grantItemId": "battle-axe-1",
+        "itemType": "Weapon"
+      },
+      {
+        "text": "Take the Cloth Tunic",
+        "nextNodeId": "MS07-C-V",
+        "grantItemId": "cloth-tunic-1",
+        "itemType": "Armor"
+      },
+      {
+        "text": "Take the Tome of Strength",
+        "nextNodeId": "MS07-C-V",
+        "grantItemId": "tome-of-strength-1",
+        "itemType": "Consumable"
       }
     ]
   },
@@ -355,10 +430,35 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS08-V",
-        "winNextNodeId": "MS08-V",
+        "nextNodeId": "MS08-REWARD",
+        "winNextNodeId": "MS08-REWARD",
         "loseNextNodeId": "MS08-D",
         "enemyId": "corrupted-beast-1"
+      }
+    ]
+  },
+  {
+    "id": "MS08-REWARD",
+    "title": "Supplies in the Beast’s Lair",
+    "narrativeText": "As the corrupted beast collapses, its chamber grows quiet. Near a shattered cage, you uncover iron plate armor, a sealed bottle of greater healing potion, and a manual devoted to bodily health. You choose one of the supplies before deciding whether to rest or press forward.",
+    "choices": [
+      {
+        "text": "Take the Iron Plate",
+        "nextNodeId": "MS08-V",
+        "grantItemId": "iron-plate-1",
+        "itemType": "Armor"
+      },
+      {
+        "text": "Take the Greater Health Potion",
+        "nextNodeId": "MS08-V",
+        "grantItemId": "big-health-potion-1",
+        "itemType": "Consumable"
+      },
+      {
+        "text": "Take the Manual of Bodily Health",
+        "nextNodeId": "MS08-V",
+        "grantItemId": "manual-of-health-1",
+        "itemType": "Consumable"
       }
     ]
   },
@@ -424,10 +524,35 @@
     "choices": [
       {
         "text": "Engage in Combat",
-        "nextNodeId": "MS10-END",
-        "winNextNodeId": "MS10-END",
+        "nextNodeId": "MS10-REWARD",
+        "winNextNodeId": "MS10-REWARD",
         "loseNextNodeId": "MS08-A-D",
         "enemyId": "hollow-king-1"
+      }
+    ]
+  },
+  {
+    "id": "MS10-REWARD",
+    "title": "The Victor’s Reward",
+    "narrativeText": "The Hollow King falls, and the darkness surrounding the shrine begins to fade. Beside the altar, you find a magical sword and an ancient tome of clear thought. A surviving scout arrives with a warm meal prepared at the nearby resistance camp. You choose one final reward before returning to Drakemoor, carrying the memory of your journey with you.",
+    "choices": [
+      {
+        "text": "Take the Magical Sword",
+        "nextNodeId": "MS10-END",
+        "grantItemId": "magical-sword-1",
+        "itemType": "Weapon"
+      },
+      {
+        "text": "Take the Tome of Clear Thought",
+        "nextNodeId": "MS10-END",
+        "grantItemId": "tome-of-clear-thought-1",
+        "itemType": "Consumable"
+      },
+      {
+        "text": "Take the Hearty Tavern Stew",
+        "nextNodeId": "MS10-END",
+        "grantItemId": "hearty-stew-1",
+        "itemType": "Consumable"
       }
     ]
   },

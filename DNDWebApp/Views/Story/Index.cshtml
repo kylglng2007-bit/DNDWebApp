@@ -154,7 +154,6 @@ else if (!hasPendingCombat)
                 <img class="fight-scene-background" data-fight-background alt="" aria-hidden="true" hidden />
                 <div class="fight-arena-shade" aria-hidden="true"></div>
                 <div class="fight-arena-status">
-                    <span>JAKD Signed</span>
                     <strong data-fight-status aria-live="polite">@(hasCombatResult ? "Replaying combat encounter" : "Roll Dice to Start Fight")</strong>
                 </div>
                 <div class="fight-combatants">
@@ -215,10 +214,6 @@ else if (!hasPendingCombat)
             </div>
         </section>
     </div>
-    @if (hasCombatResult)
-    {
-        <button type="button" class="fight-reopen-button" data-fight-reopen hidden>View fight scene</button>
-    }
 }
 
 @if (hasCombatResult)

@@ -39,7 +39,6 @@
                         @if (SignInManager.IsSignedIn(User) && !isStoryDashboard)
                         {
                             <li class="nav-item"><a class="nav-link text-dark" asp-controller="Story" asp-action="Dashboard">My Stories</a></li>
-                            <li class="nav-item"><a class="nav-link text-dark" asp-controller="Story" asp-action="AllScenes">All Scenes</a></li>
                         }
                     </ul>
                     <ul class="navbar-nav">

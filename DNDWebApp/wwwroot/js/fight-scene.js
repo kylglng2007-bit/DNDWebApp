@@ -6,13 +6,13 @@
     const dialog = modal.querySelector('.fight-modal-panel');
     const closeButtons = modal.querySelectorAll('[data-fight-close]');
     const closeButton = modal.querySelector('.fight-modal-close');
-    const reopenButton = document.querySelector('[data-fight-reopen]');
     const dieImage = modal.querySelector('[data-fight-die-image]');
     const dieFallback = modal.querySelector('[data-fight-die-fallback]');
-    const diceCaption = modal.querySelector('[data-fight-dice-caption]');
     const status = modal.querySelector('[data-fight-status]');
     const playerCombatant = modal.querySelector('[data-fight-player]');
     const enemyCombatant = modal.querySelector('[data-fight-enemy]');
+    const playerStage = modal.querySelector('[data-fight-player-stage]');
+    const enemyStage = modal.querySelector('[data-fight-enemy-stage]');
     const playerSprite = modal.querySelector('[data-fight-player-sprite]');
     const playerFallback = modal.querySelector('[data-fight-player-fallback]');
     const enemySprite = modal.querySelector('[data-fight-enemy-sprite]');
@@ -35,7 +35,6 @@
         isOpen = open;
         modal.setAttribute('aria-hidden', open ? 'false' : 'true');
         document.body.classList.toggle('fight-modal-open', open);
-        if (reopenButton) reopenButton.hidden = open;
         if (open) {
             lastFocusedElement = document.activeElement;
             dialog.focus();
@@ -47,16 +46,22 @@
     closeButtons.forEach(function (button) {
         button.addEventListener('click', function () { setModalOpen(false); });
     });
-    if (reopenButton) {
-        reopenButton.addEventListener('click', function () { setModalOpen(true); });
-    }
     document.addEventListener('keydown', function (event) {
         if (isOpen && canClose && event.key === 'Escape') setModalOpen(false);
     });
 
-    function setDieFace(face, caption) {
+    const diceFaceImages = [];
+    for (let face = 1; face <= 20; face += 1) {
+        const filename = face === 1
+            ? 'BASE DICE - Copy.png'
+            : 'BASE DICE - Copy (' + face + ').png';
+        const preload = new Image();
+        preload.src = '/images/dices/' + encodeURIComponent(filename);
+        diceFaceImages[face] = preload;
+    }
+
+    function setDieFace(face) {
         if (dieFallback) dieFallback.textContent = String(face);
-        if (diceCaption && caption) diceCaption.textContent = caption;
 
         const numericFace = Number(face);
         if (!dieImage || !Number.isInteger(numericFace) || numericFace < 1 || numericFace > 20) {
@@ -65,27 +70,27 @@
             return;
         }
 
-        const filename = numericFace === 1
-            ? 'BASE DICE - Copy.png'
-            : 'BASE DICE - Copy (' + numericFace + ').png';
-        const imagePath = '/images/dices/' + encodeURIComponent(filename);
         dieImage.dataset.face = String(numericFace);
-        dieImage.hidden = true;
-        if (dieFallback) dieFallback.hidden = false;
+        if (dieImage.dataset.loaded !== 'true') {
+            dieImage.hidden = true;
+            if (dieFallback) dieFallback.hidden = false;
+        }
         dieImage.onload = function () {
             if (dieImage.dataset.face !== String(numericFace)) return;
+            dieImage.dataset.loaded = 'true';
             dieImage.hidden = false;
             if (dieFallback) dieFallback.hidden = true;
         };
         dieImage.onerror = function () {
             if (dieImage.dataset.face !== String(numericFace)) return;
+            dieImage.dataset.loaded = 'false';
             dieImage.hidden = true;
             if (dieFallback) dieFallback.hidden = false;
         };
-        dieImage.src = imagePath;
+        dieImage.src = diceFaceImages[numericFace].src;
     }
 
-    setDieFace(10, 'Ready to roll');
+    setDieFace(10);
 
     function setAvatarSprite(image, fallback, filename) {
         if (!image || !filename) return;
@@ -120,8 +125,8 @@
         'wild-wolf-1': { sprite: 'Wild Wolf.png', background: 'dark forest - wolf.jpg' },
         'bandit-1': { sprite: 'Bandit.png', background: 'Greengrass-Bandit.jpg' },
         'cultist-1': { sprite: 'Cultist.png', background: 'cathedral - cultist.jpg' },
-        'corrupted-beast-1': { sprite: 'Corrupted Beast.png' },
-        'hollow-king-1': { sprite: 'Hollow King.png' }
+        'corrupted-beast-1': { sprite: 'Corrupted Beast.png', background: 'ruined castle - Corrupted Beast.jpg' },
+        'hollow-king-1': { sprite: 'Hollow King.png', background: 'Hollow king background.jpg' }
     };
     const enemyPresentation = enemyPresentations[enemyId];
     if (enemyFallback) {
@@ -153,26 +158,34 @@
     modal.querySelectorAll('[data-fight-roll]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             event.preventDefault();
-            const button = form.querySelector('button[type="submit"]');
-            if (button && button.disabled) return;
-            if (button) button.disabled = true;
+            const buttons = modal.querySelectorAll('[data-fight-roll] button[type="submit"]');
+            if (Array.prototype.some.call(buttons, function (candidate) { return candidate.disabled; })) return;
+            buttons.forEach(function (candidate) { candidate.disabled = true; });
             const isD20 = form.dataset.fightRoll === 'd20';
             setModalOpen(true);
-            if (status) status.textContent = isD20 ? 'The die is rolling...' : 'Steady stance selected. Entering the fight...';
-            if (dieImage) dieImage.classList.add('is-rolling');
-            if (!isD20) setDieFace(10, 'Base roll 10');
+            if (status) status.textContent = isD20 ? 'The die is rolling...' : 'Base dice selected. Preparing the fight...';
+            if (!isD20) {
+                setDieFace(10);
+                window.setTimeout(function () { form.submit(); }, 450);
+                return;
+            }
 
             let ticks = 0;
             const animation = window.setInterval(function () {
                 ticks += 1;
-                if (isD20) setDieFace(Math.floor(Math.random() * 20) + 1, 'Rolling d20');
-                if (ticks >= 12) {
-                    window.clearInterval(animation);
-                    if (dieImage) dieImage.classList.remove('is-rolling');
-                    setDieFace(isD20 ? '...' : '10', isD20 ? 'Roll submitted to the server' : 'Base roll 10');
-                    window.setTimeout(function () { form.submit(); }, 180);
+                setDieFace(Math.floor(Math.random() * 20) + 1);
+                if (dieImage) {
+                    const offsetY = ticks % 2 === 0 ? -4 : 2;
+                    const scale = ticks % 2 === 0 ? 1.06 : 0.96;
+                    dieImage.style.transform = 'translateY(' + offsetY + 'px) scale(' + scale + ')';
                 }
-            }, 100);
+                if (ticks >= 15) {
+                    window.clearInterval(animation);
+                    if (dieImage) dieImage.style.transform = 'translateY(0) scale(1)';
+                    if (status) status.textContent = 'Dice settled. Preparing the fight...';
+                    window.setTimeout(function () { form.submit(); }, 700);
+                }
+            }, 80);
         });
     });
 
@@ -191,24 +204,57 @@
         if (track) track.setAttribute('aria-valuenow', String(safeHp));
     }
 
-    function showAttack(actorIsPlayer, targetIsPlayer, damage) {
-        const actor = actorIsPlayer ? playerCombatant : enemyCombatant;
-        const target = targetIsPlayer ? playerCombatant : enemyCombatant;
+    function clearCombatAnimations() {
         [playerCombatant, enemyCombatant].forEach(function (combatant) {
-            combatant.classList.remove('is-attacking', 'is-hit');
+            combatant.classList.remove('is-attacking-melee', 'is-attacking-bow', 'is-attacking-staff', 'is-attacking-enemy', 'is-evading', 'is-hit');
         });
-        actor.classList.add('is-attacking');
-        const damageLabel = targetIsPlayer ? playerDamage : enemyDamage;
-        const damageAmount = Number(damage);
-        if (damageLabel) {
-            damageLabel.textContent = damageAmount > 0 ? '-' + damageAmount.toFixed(1).replace(/\.0$/, '') : '';
-            damageLabel.hidden = damageAmount <= 0;
+    }
+
+    function playAttackAnimation(actorIsPlayer) {
+        const actor = actorIsPlayer ? playerCombatant : enemyCombatant;
+        if (!actorIsPlayer) {
+            actor.classList.add('is-attacking-enemy');
+        } else {
+            const weaponId = (modal.dataset.weaponId || '').toLowerCase();
+            const attackClass = weaponId.indexOf('bow') !== -1
+                ? 'is-attacking-bow'
+                : weaponId.indexOf('staff') !== -1
+                    ? 'is-attacking-staff'
+                    : 'is-attacking-melee';
+            actor.classList.add(attackClass);
         }
         window.setTimeout(function () {
-            actor.classList.remove('is-attacking');
-            target.classList.add('is-hit');
-            window.setTimeout(function () { target.classList.remove('is-hit'); }, 320);
-        }, 240);
+            actor.classList.remove('is-attacking-melee', 'is-attacking-bow', 'is-attacking-staff', 'is-attacking-enemy');
+        }, 520);
+    }
+
+    function showDamage(actorIsPlayer, targetIsPlayer, damage) {
+        const damageAmount = Number(damage);
+        if (!Number.isFinite(damageAmount) || damageAmount <= 0) return;
+
+        const target = targetIsPlayer ? playerCombatant : enemyCombatant;
+        const damageLabel = targetIsPlayer ? playerDamage : enemyDamage;
+        clearCombatAnimations();
+        playAttackAnimation(actorIsPlayer);
+        if (damageLabel) {
+            damageLabel.textContent = '-' + damageAmount.toFixed(1).replace(/\.0$/, '');
+            damageLabel.hidden = false;
+        }
+        target.classList.add('is-hit');
+        window.setTimeout(function () {
+            target.classList.remove('is-hit');
+            if (damageLabel) damageLabel.hidden = true;
+        }, 900);
+    }
+
+    function showEvade(actorIsPlayer, targetIsPlayer) {
+        const target = targetIsPlayer ? playerCombatant : enemyCombatant;
+        clearCombatAnimations();
+        playAttackAnimation(actorIsPlayer);
+        target.classList.add('is-evading');
+        window.setTimeout(function () {
+            target.classList.remove('is-evading');
+        }, 520);
     }
 
     function describeEvent(event, data) {
@@ -216,10 +262,11 @@
         const target = event.TargetIsPlayer ? data.PlayerName : data.EnemyName;
         const damage = Number(event.DamageAmount).toFixed(1).replace(/\.0$/, '');
         switch (Number(event.EventType)) {
+            case 0: return actor + ' attacks ' + target + '.';
             case 1: return actor + ' hits ' + target + ' for ' + damage + ' damage.';
             case 2: return target + ' evades ' + actor + "'s attack.";
             case 3: return target + ' is defeated!';
-            default: return actor + ' attacks ' + target + '.';
+            default: return actor + ' takes an action against ' + target + '.';
         }
     }
 
@@ -246,13 +293,18 @@
 
             const combatEvent = events[index++];
             if (status) status.textContent = describeEvent(combatEvent, data);
-            showAttack(combatEvent.ActorIsPlayer, combatEvent.TargetIsPlayer, combatEvent.DamageAmount);
+            if (Number(combatEvent.EventType) === 1) {
+                showDamage(combatEvent.ActorIsPlayer, combatEvent.TargetIsPlayer, combatEvent.DamageAmount);
+            } else if (Number(combatEvent.EventType) === 2) {
+                showEvade(combatEvent.ActorIsPlayer, combatEvent.TargetIsPlayer);
+            }
             if (Number(combatEvent.EventType) === 1 || Number(combatEvent.EventType) === 3) {
                 setHealth(combatEvent.TargetIsPlayer, combatEvent.TargerCurrentHp, combatEvent.TargetMaxHp);
             }
 
             const timestamp = Number(combatEvent.Timestamp) || lastTimestamp;
-            const delay = Math.min(600, Math.max(120, (timestamp - lastTimestamp) * 180));
+            const elapsed = Math.max(0, timestamp - lastTimestamp);
+            const delay = Math.min(1500, Math.max(900, elapsed * 600));
             lastTimestamp = timestamp;
             window.setTimeout(playNext, delay);
         }
@@ -267,14 +319,15 @@
             if (typeof combat.PlayerMaxHp === 'number' && typeof combat.EnemyMaxHp === 'number' && Array.isArray(combat.Events)) {
                 const rollResult = modal.querySelector('[data-fight-roll-result]');
                 if (rollResult) {
-                    setDieFace(rollResult.dataset.fightRollResult, '');
-                    rollResult.textContent = (modal.dataset.combatRollMode || 'Roll') + ' - ' + rollResult.dataset.fightRollResult;
+                    setDieFace(rollResult.dataset.fightRollResult);
+                    rollResult.textContent = modal.dataset.combatRollMode === 'Base 10'
+                        ? 'Kept Base Dice 10'
+                        : 'Rolled Number ' + rollResult.dataset.fightRollResult;
                 }
                 const multiplierLabel = modal.querySelector('[data-fight-dice-multiplier]');
                 if (multiplierLabel) {
                     multiplierLabel.textContent = 'Multiplier: ' + (modal.dataset.combatMultiplier || '1') + 'x';
                 }
-                if (diceCaption) diceCaption.textContent = (modal.dataset.combatRollMode || 'Roll') + ' - x' + (modal.dataset.combatMultiplier || '1');
                 playCombat(combat);
             } else {
                 if (status) status.textContent = 'The combat replay data is incomplete.';

@@ -439,9 +439,6 @@ public sealed class StoryController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpGet]
-    public IActionResult AllScenes() => View(_storyService.LoadStory());
-
     private async Task SaveProgressAsync(string nodeId)
     {
         var userId = GetActiveUserId();
